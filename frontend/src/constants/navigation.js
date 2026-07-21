@@ -40,18 +40,6 @@ export const NAV_ITEMS = [
                 icon: 'M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
                 path: ROUTES.LANGUAGES,
             },
-            {
-                id: 'video-generator',
-                label: 'Video Gen',
-                icon: 'M5 3l14 9-14 9V3z',
-                path: ROUTES.VIDEO_GENERATOR,
-            },
-            {
-                id: 'music-generator',
-                label: 'Music Gen',
-                icon: 'M9 18V5l12-2v13M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-                path: ROUTES.MUSIC_GENERATOR,
-            },
         ],
     },
     {

@@ -13,7 +13,5 @@ export const ROUTES = {
     WATCH: '/watch',
     BILLING: '/billing',
     SETTINGS: '/settings',
-    VIDEO_GENERATOR: '/generate',
-    MUSIC_GENERATOR: '/music',
     TEST_VANTAGE: '/test-vintage',
 };

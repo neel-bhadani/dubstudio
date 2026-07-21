@@ -13,7 +13,6 @@ import voiceRoutes from './routes/voice.route.js';
 import languageRoutes from './routes/language.route.js';
 import adminRoutes from './routes/admin.route.js';
 import chatRoutes from './routes/chat.route.js';
-import musicGenerationRoutes from './routes/musicGeneration.route.js';
 import notificationRoutes from './routes/notification.route.js';
 import { billingService } from './services/billing.service.js';
 
@@ -104,7 +103,6 @@ app.use('/api/voices', voiceRoutes);
 app.use('/api/languages', languageRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/chat', chatRoutes);
-app.use('/api/music-generations', musicGenerationRoutes);
 app.use('/api/notifications', notificationRoutes);
 
 app.get('/api/health', (req, res) => {

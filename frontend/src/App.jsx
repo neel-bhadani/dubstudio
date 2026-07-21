@@ -28,8 +28,6 @@ import JobDetailPage from './pages/JobDetailPage';
 import VoicesPage from './pages/VoicesPage';
 import LanguagesPage from './pages/LanguagesPage';
 import WatchPage from './pages/WatchPage';
-import VideoGeneratorPage from './pages/VideoGeneratorPage';
-import MusicGeneratorPage from './pages/MusicGeneratorPage';
 import { AppShell } from './components/layout/AppShell';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminProtectedRoute from './components/AdminProtectedRoute';
@@ -564,8 +562,6 @@ function AppRoutes() {
           <Route path="/upload" element={<ProtectedRoute><AnimatedPage><NewDubPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/voices" element={<ProtectedRoute><AnimatedPage><VoicesPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/languages" element={<ProtectedRoute><AnimatedPage><LanguagesPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
-          <Route path="/generate" element={<ProtectedRoute><AnimatedPage><VideoGeneratorPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
-          <Route path="/music" element={<ProtectedRoute><AnimatedPage><MusicGeneratorPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/clips" element={<ProtectedRoute><AnimatedPage><DashboardPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/billing" element={<ProtectedRoute><AnimatedPage><BillingPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><AnimatedPage><SettingsPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
