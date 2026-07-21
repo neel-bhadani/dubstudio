@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import { Chat } from '../models/Chat.js';
 import { Message } from '../models/Message.js';
 import { User } from '../models/User.js';

@@ -1,0 +1,51 @@
+export const pages = [
+  {
+    id: 'page-01', number: '01', title: 'Login', subtitle: 'Sign In',
+    slug: 'login', route: '/login',
+    gradient: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+    icon: '↪',
+    description: 'Secure authentication portal',
+  },
+  {
+    id: 'page-02', number: '02', title: 'Product', subtitle: 'AI Dubbing',
+    slug: 'product', route: '/product',
+    gradient: 'linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)',
+    icon: '◈',
+    description: 'Feature overview and demo',
+  },
+  {
+    id: 'page-03', number: '03', title: 'About', subtitle: 'Our Story',
+    slug: 'about', route: '/about',
+    gradient: 'linear-gradient(135deg, #000428 0%, #004e92 100%)',
+    icon: '✦',
+    description: 'Learn about DubStudio',
+  },
+  {
+    id: 'page-04', number: '04', title: 'Pricing', subtitle: 'Plans',
+    slug: 'pricing', route: '/pricing',
+    gradient: 'linear-gradient(135deg, #0d0d0d 0%, #1a1a2e 50%, #16213e 100%)',
+    icon: '○',
+    description: 'Choose your plan',
+  },
+  {
+    id: 'page-05', number: '05', title: 'Contact', subtitle: 'Get in Touch',
+    slug: 'contact', route: '/contact',
+    gradient: 'linear-gradient(135deg, #0a0a0a 0%, #1e1e2f 50%, #2d2d44 100%)',
+    icon: '◇',
+    description: 'Reach out to us',
+  },
+  {
+    id: 'page-06', number: '06', title: 'Sign Up', subtitle: 'Register',
+    slug: 'signup', route: '/signup',
+    gradient: 'linear-gradient(135deg, #0b0b1a 0%, #1a1a3e 50%, #0d0d2b 100%)',
+    icon: '⊕',
+    description: 'Create your account',
+  },
+  {
+    id: 'page-07', number: '07', title: 'Dashboard', subtitle: 'Overview',
+    slug: 'dashboard', route: '/dashboard',
+    gradient: 'linear-gradient(135deg, #0d1117 0%, #161b22 50%, #21262d 100%)',
+    icon: '⊞',
+    description: 'Your personal hub',
+  },
+];

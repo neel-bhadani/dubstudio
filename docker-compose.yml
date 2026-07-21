@@ -1,0 +1,164 @@
+name: dubstudio
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:5000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+  audio-service:
+    build:
+      context: ./audio-service
+      dockerfile: Dockerfile
+    volumes:
+      - ./audio-service/output:/app/output
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+  
+  speech-service:
+    build:
+      context: ./speech-service
+      dockerfile: Dockerfile
+    environment:
+      - HF_TOKEN=${HF_TOKEN}
+      - SPEECH_SERVICE_URL=http://speech-service:8002
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./speech-service/model-cache:/root/.cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+  
+  translation-service:
+    build:
+      context: ./translation-service
+      dockerfile: Dockerfile
+    volumes:
+      - ./translation-service/model-cache:/root/.cache
+    ports:
+      - "8003:8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+  voice-clone-service:
+    build:
+      context: ./voice-clone-service
+      dockerfile: Dockerfile
+    ports:
+      - "8004:8004"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+  lipsync-service:
+    build:
+      context: ./lipsync-service
+      dockerfile: Dockerfile
+    ports:
+      - "8005:8005"
+    volumes:
+      - ./lipsync-service/checkpoints:/app/checkpoints
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8005/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - ./audio-service/output:/app/audio-output
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongo:27017/fullstackdb
+      - JWT_SECRET=8f1e2a9c4b7d6f3a0e5c1b8d9f2a4e7c6b3d8f1a0e9c2b5d7f4a1e8c3b6d9f0a
+      - CLIENT_URL=http://localhost:3000
+      - ML_SERVICE_URL=http://ml-service:8000
+      - AUDIO_SERVICE_URL=http://audio-service:8001
+      - SPEECH_SERVICE_URL=http://speech-service:8002
+      - TRANSLATION_SERVICE_URL=http://translation-service:8003
+      - VOICE_CLONE_SERVICE_URL=http://voice-clone-service:8004
+      - LIPSYNC_SERVICE_URL=http://lipsync-service:8005
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      mongo:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+      audio-service:
+        condition: service_healthy
+      speech-service:
+        condition: service_healthy
+      translation-service:
+        condition: service_healthy
+      voice-clone-service:
+        condition: service_healthy
+      lipsync-service:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:6.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  mongo-data:

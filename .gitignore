@@ -3,3 +3,21 @@ node_modules/
 *.log
 dist/
 .DS_Store
+
+# Backend uploads (user-generated content)
+backend/uploads/**/*
+!backend/uploads/dubbing/.gitkeep
+!backend/uploads/chat/.gitkeep
+!backend/uploads/videos/.gitkeep
+
+# ML model caches and checkpoints (downloaded at container start)
+*/model-cache/
+*/checkpoints/
+
+# Ephemeral processing output
+audio-service/output/
+
+# Test artifacts at project root
+*.wav
+*.mp4
+vc_log.txt
