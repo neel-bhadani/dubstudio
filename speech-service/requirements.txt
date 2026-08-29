@@ -1,6 +1,0 @@
-fastapi==0.115.0
-uvicorn==0.30.6
-python-multipart==0.0.9
-pyannote.audio==3.3.2
-huggingface_hub==0.25.2
-matplotlib==3.9.2

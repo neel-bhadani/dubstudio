@@ -1,0 +1,28 @@
+# Development overlay — Vite with hot reload instead of the nginx image.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#
+# The frontend runs from source off a bind mount, so edits are live. The API
+# and worker still run as built images; rebuild them when their source changes.
+
+services:
+  web:
+    build:
+      context: ./frontend
+      target: build
+    command: npm run dev -- --host 0.0.0.0 --port 3000
+    working_dir: /app
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.js:/app/vite.config.js
+    environment:
+      # Vite reads this at dev-server start; no rebuild needed here.
+      VITE_API_BASE: ${VITE_API_BASE:-http://localhost:5000/api}
+
+  worker:
+    # Live-reload the pipeline source without rebuilding the ~1GB torch layer.
+    volumes:
+      - artifacts:/data
+      - ./models:/models
+      - ./pipeline-service/pipeline:/app/pipeline:ro

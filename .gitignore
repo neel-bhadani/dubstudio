@@ -1,23 +1,38 @@
-node_modules/
+# --- secrets -----------------------------------------------------------
+# .env.example is committed; the real .env never is.
 .env
-*.log
+.env.*
+!.env.example
+env
+
+# --- dependencies & build output ---------------------------------------
+node_modules/
 dist/
-.DS_Store
+*.log
 
-# Backend uploads (user-generated content)
-backend/uploads/**/*
-!backend/uploads/dubbing/.gitkeep
-!backend/uploads/chat/.gitkeep
-!backend/uploads/videos/.gitkeep
+# --- python ------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
 
-# ML model caches and checkpoints (downloaded at container start)
+# --- ML weights --------------------------------------------------------
+# ~190MB of Whisper/pyannote/Piper weights, fetched on first run and shared
+# with the worker container through the ./models bind mount.
+models/
 */model-cache/
 */checkpoints/
+*.pt
 
-# Ephemeral processing output
-audio-service/output/
+# --- runtime data ------------------------------------------------------
+# The artifact store when the stack runs natively; in Docker this lives in
+# the `artifacts` named volume instead.
+data/
+uploads/
 
-# Test artifacts at project root
+# --- scratch -----------------------------------------------------------
+_archive/
+.DS_Store
 *.wav
 *.mp4
 vc_log.txt
