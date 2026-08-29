@@ -32,6 +32,8 @@ uploads/
 
 # --- scratch -----------------------------------------------------------
 _archive/
+# Test clips built by scripts/make_lipsync_sample.py for the Kaggle notebook.
+lipsync-sample/
 .DS_Store
 *.wav
 *.mp4
