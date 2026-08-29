@@ -4,11 +4,11 @@ import { useTheme } from '../components/shared/ThemeContext';
 import { useToast } from '../components/shared/Toast';
 import ConfirmDialog from '../components/shared/ConfirmDialog';
 import { AppShell } from '../components/layout/AppShell';
+import StageInspector from '../components/pipeline/StageInspector';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { jobService } from '../services/jobService';
 import { API_BASE } from '../constants/api';
 
-const STAGE_LABELS = ['Source separation', 'Transcription & diarization', 'Translation', 'Voice matching', 'Speech synthesis', 'Lip-sync', 'Remix & mux'];
 
 const formatDuration = (s) => {
   const m = Math.floor(s / 60);
@@ -137,7 +137,6 @@ const JobDetailPage = ({ onLogout }) => {
   const title = job.title || 'Untitled';
   const dur = job.durationSeconds || job.duration || 0;
   const status = job.status || 'queued';
-  const stage = job.pipelineStage || job.stage || job.currentStage || ((status === 'complete' || status === 'completed') ? 7 : status === 'queued' ? 0 : 3);
   const lang = job.language || job.targetLanguage || job.lang || '—';
   const sourceLang = job.sourceLanguage || 'English';
   const voice = job.voice || job.voiceProfile || 'Auto-match';
@@ -148,7 +147,7 @@ const JobDetailPage = ({ onLogout }) => {
   const isCompleted = status === 'complete' || status === 'completed';
   const isFailed = status === 'failed';
 
-  const logs = job.logs || generateMockLogs(stage, status);
+  const logs = buildTimeline(job);
 
   return (
     <AppShell onLogout={onLogout}>
@@ -574,88 +573,8 @@ const JobDetailPage = ({ onLogout }) => {
             </div>
           </div>
 
-          {/* Right column — Pipeline timeline */}
-          <div style={{ background: colors.surface, border: `1px solid ${colors.divider}`, borderRadius: 8, padding: isMobile ? 16 : 24 }}>
-            <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 500, fontSize: isMobile ? 13 : 14.5, margin: '0 0 16px', color: colors.text }}>Pipeline progress</h3>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {STAGE_LABELS.map((label, i) => {
-                const idx = i + 1;
-                const isDone = idx < stage || isCompleted;
-                const isCurrent = idx === stage && !isCompleted && !isFailed;
-                const isFailedStage = idx === stage && isFailed;
-
-                let dotBg = colors.surface;
-                let dotBorder = colors.borderStrong;
-                let dotColor = colors.textDim;
-                let dotContent = idx;
-                let titleColor = colors.text;
-
-                if (isDone) {
-                  dotBg = colors.accent;
-                  dotBorder = colors.accent;
-                  dotColor = '#06070A';
-                  dotContent = '✓';
-                } else if (isCurrent) {
-                  dotBg = colors.warm;
-                  dotBorder = colors.warm;
-                  dotColor = '#06070A';
-                  titleColor = colors.warm;
-                } else if (isFailedStage) {
-                  dotBg = colors.error;
-                  dotBorder = colors.error;
-                  dotColor = '#fff';
-                  dotContent = '✕';
-                  titleColor = colors.error;
-                }
-
-                const timeLabel = isDone ? 'Complete' : isCurrent ? 'In progress' : isFailedStage ? 'Failed' : 'Pending';
-
-                return (
-                  <div key={label} style={{ display: 'flex', gap: 16, paddingBottom: 22, position: 'relative' }}>
-                    {/* Connector line */}
-                    {i < STAGE_LABELS.length - 1 && (
-                      <div style={{
-                        position: 'absolute', left: 11, top: 26, bottom: 0, width: 1,
-                        background: colors.divider,
-                      }} />
-                    )}
-
-                    {/* Dot */}
-                    <div style={{
-                      width: 23, height: 23, borderRadius: '50%',
-                      border: `1px solid ${dotBorder}`,
-                      background: dotBg, color: dotColor,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 10.5, flexShrink: 0, zIndex: 1,
-                      fontFamily: "'JetBrains Mono', monospace",
-                    }}>
-                      {dotContent}
-                    </div>
-
-                    {/* Body */}
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13.5, color: titleColor, fontFamily: "'Space Grotesk', sans-serif" }}>
-                        {label}
-                        {isCurrent && (
-                          <span style={{ fontSize: 10, padding: '3px 8px', borderRadius: 20, border: `1px solid ${colors.borderStrong}`, color: colors.textDim, marginLeft: 8 }}>
-                            running
-                          </span>
-                        )}
-                        {isFailedStage && (
-                          <span style={{ fontSize: 10, padding: '3px 8px', borderRadius: 20, border: `1px solid ${colors.error}`, color: colors.error, marginLeft: 8 }}>
-                            failed
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: 11, color: colors.textDim, marginTop: 2, fontFamily: "'JetBrains Mono', monospace" }}>
-                        {timeLabel}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          {/* Right column — the five stages, and what each one produced */}
+          <StageInspector job={job} />
         </div>
       </div>
 
@@ -681,49 +600,53 @@ const JobDetailPage = ({ onLogout }) => {
   );
 };
 
-function generateMockLogs(stage, status) {
-  const logs = [];
-  const baseTime = new Date();
-  baseTime.setMinutes(baseTime.getMinutes() - 30);
+// The activity list, built from the checkpoints the worker actually wrote.
+//
+// This replaces a generator that invented its entries — fixed timings, "214
+// lines, 2 speakers", "3 stems extracted", a clock started at now-minus-30
+// minutes — for a seven-stage pipeline that no longer exists. Since the API
+// never sends `job.logs`, every user saw fabricated activity presented as a
+// real log. Everything below comes from the job document or is not shown.
+const TIMELINE_STAGES = [
+  ['separate', 'Separate'],
+  ['transcribe', 'Transcribe'],
+  ['translate', 'Translate'],
+  ['synthesize', 'Synthesize'],
+  ['composite', 'Composite'],
+];
 
-  const stageActions = [
-    (t) => { logs.push({ time: fmtTime(t), message: 'Stage 1 — source separation started' }); advance(t, 43); logs.push({ time: fmtTime(t), message: 'Stage 1 complete — 3 stems extracted' }); },
-    (t) => { advance(t, 1); logs.push({ time: fmtTime(t), message: 'Stage 2 — transcription started' }); advance(t, 67); logs.push({ time: fmtTime(t), message: 'Stage 2 complete — 214 lines, 2 speakers' }); },
-    (t) => { advance(t, 1); logs.push({ time: fmtTime(t), message: 'Stage 3 — translation started' }); advance(t, 38); logs.push({ time: fmtTime(t), message: 'Stage 3 complete' }); },
-    (t) => { advance(t, 1); logs.push({ time: fmtTime(t), message: 'Stage 4 — voice matching started' }); advance(t, 38); logs.push({ time: fmtTime(t), message: 'Stage 4 complete — profile locked' }); },
-    (t) => { advance(t, 1); logs.push({ time: fmtTime(t), message: 'Stage 5 — speech synthesis started' }); advance(t, 50); logs.push({ time: fmtTime(t), message: 'Stage 5 complete — audio rendered' }); },
-    (t) => { advance(t, 1); logs.push({ time: fmtTime(t), message: 'Stage 6 — lip-sync started' }); advance(t, 40); logs.push({ time: fmtTime(t), message: 'Stage 6 complete — video frames updated' }); },
-    (t) => { advance(t, 1); logs.push({ time: fmtTime(t), message: 'Stage 7 — remix & mux started' }); advance(t, 20); logs.push({ time: fmtTime(t), message: 'Stage 7 complete — final output ready' }); },
-  ];
+function buildTimeline(job) {
+  const at = (d) => (d ? new Date(d).toTimeString().slice(0, 8) : '--:--:--');
+  const entries = [];
 
-  const t = new Date(baseTime);
-  const maxStage = (status === 'complete' || status === 'completed') ? 7 : status === 'failed' ? stage : stage - 1;
+  if (job.createdAt) entries.push({ time: at(job.createdAt), message: 'Queued' });
 
-  for (let i = 0; i < maxStage && i < 7; i++) {
-    stageActions[i](t);
-  }
-
-  if (status === 'processing' && stage <= 7) {
-    const s = stage - 1;
-    if (s >= 0 && s < 7) {
-      advance(t, 1);
-      logs.push({ time: fmtTime(t), message: `Stage ${stage} — ${['source separation', 'transcription', 'translation', 'voice matching', 'speech synthesis', 'lip-sync', 'remix & mux'][s]} in progress…` });
+  for (const [key, label] of TIMELINE_STAGES) {
+    const s = job.stages?.[key];
+    if (!s) continue;
+    if (s.status === 'complete') {
+      const took = s.seconds != null ? ` — ${s.seconds.toFixed(1)}s` : '';
+      entries.push({ time: at(s.completedAt), message: `${label} complete${took}` });
+    } else if (s.status === 'failed') {
+      entries.push({ time: at(s.completedAt), message: `${label} failed`, error: true });
     }
   }
 
-  if (status === 'failed' && stage <= 7) {
-    advance(t, 1);
-    logs.push({ time: fmtTime(t), message: `Stage ${stage} — error occurred`, error: true });
+  const running = job.status === 'running' || job.status === 'processing';
+  if (running && job.stage) {
+    const label = TIMELINE_STAGES.find(([k]) => k === job.stage)?.[1] || job.stage;
+    entries.push({ time: at(job.updatedAt), message: `${label} running…` });
   }
 
-  if (logs.length === 0) {
-    logs.push({ time: fmtTime(t), message: 'Job queued — waiting to start…' });
+  if (job.status === 'failed' && job.errorMessage) {
+    entries.push({ time: at(job.updatedAt), message: job.errorMessage, error: true });
+  }
+  if (job.status === 'complete' && job.finishedAt) {
+    entries.push({ time: at(job.finishedAt), message: 'Dub ready' });
   }
 
-  return logs;
-
-  function advance(d, secs) { d.setSeconds(d.getSeconds() + secs); }
-  function fmtTime(d) { return d.toTimeString().slice(0, 8); }
+  if (!entries.length) entries.push({ time: at(job.createdAt), message: 'Waiting to start…' });
+  return entries;
 }
 
 export default JobDetailPage;

@@ -59,6 +59,35 @@ export const jobService = {
         return data;
     },
 
+    /**
+     * URL for one of a job's artifacts.
+     *
+     * The token rides in the query string because <audio> and <video> cannot
+     * send an Authorization header — the API's Extract() accepts either.
+     * `output` is the finished dub, which has its own route; everything else
+     * is an intermediate the pipeline left behind.
+     */
+    artifactUrl(id, name) {
+        const token = localStorage.getItem('token') || '';
+        const path = name === 'output' ? 'output' : `artifacts/${name}`;
+        return `${API_BASE}/jobs/${id}/${path}?token=${encodeURIComponent(token)}`;
+    },
+
+    /**
+     * Fetch a JSON artifact (transcript, translation).
+     *
+     * A stage that has not run yet answers 404, which is not an error worth
+     * surfacing — it just means "nothing here yet" — so it returns null.
+     */
+    async getArtifact(id, name) {
+        const res = await fetch(`${API_BASE}/jobs/${id}/artifacts/${name}`, {
+            headers: authHeaders(),
+        });
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error('Failed to fetch artifact');
+        return res.json();
+    },
+
     async rerunJob(id) {
         const res = await fetch(`${API_BASE}/jobs/${id}/rerun`, {
             method: 'POST',

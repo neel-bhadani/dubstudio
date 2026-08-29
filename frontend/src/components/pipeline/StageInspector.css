@@ -1,0 +1,312 @@
+/* Styled from styles/tokens.css rather than the inline `colors` object the
+   rest of JobDetailPage uses, because tokens.css is the system the app is
+   supposed to be on — and this component is where the two meet. */
+
+.si {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: var(--s-5);
+}
+
+.si__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+
+.si__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-lg);
+  margin: 0;
+  color: var(--ink);
+}
+
+.si__count {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.si__bar {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--sunken);
+  overflow: hidden;
+}
+
+.si__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.5s ease;
+}
+
+/* ---------- stages ---------- */
+
+.si__stages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.si__stage {
+  border-top: 1px solid var(--line);
+}
+.si__stage:first-child {
+  border-top: 0;
+}
+
+.si__head {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s-4);
+  padding: var(--s-4) 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.si__head:disabled {
+  cursor: default;
+}
+
+/* The marker carries stage state on its own, so status is legible without
+   reading the chip — colour alone is never the only signal. */
+.si__marker {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-top: 5px;
+  border: 2px solid var(--ink-ghost);
+  background: transparent;
+  flex: none;
+}
+.si__stage--complete .si__marker {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.si__stage--running .si__marker {
+  border-color: var(--accent);
+  background: transparent;
+  animation: si-pulse 1.4s ease-in-out infinite;
+}
+.si__stage--failed .si__marker {
+  border-color: var(--bad);
+  background: var(--bad);
+}
+
+@keyframes si-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); }
+  50%      { box-shadow: 0 0 0 5px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .si__stage--running .si__marker { animation: none; }
+  .si__bar span { transition: none; }
+}
+
+.si__headings {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.si__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-base);
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+
+.si__tool {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 400;
+  color: var(--ink-ghost);
+}
+
+.si__blurb {
+  font-size: var(--text-sm);
+  color: var(--ink-faint);
+  line-height: 1.5;
+}
+
+.si__error {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--bad);
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.si__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex: none;
+}
+
+.si__chip {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 100px;
+  border: 1px solid var(--line-strong);
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+.si__chip--complete { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+.si__chip--running  { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.si__chip--failed   { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
+
+.si__secs {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-ghost);
+  font-variant-numeric: tabular-nums;
+  min-width: 4.5ch;
+  text-align: right;
+}
+
+.si__caret {
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  color: var(--ink-faint);
+  width: 1ch;
+  text-align: center;
+}
+
+/* ---------- opened stage ---------- */
+
+.si__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: 0 0 var(--s-5) calc(11px + var(--s-4));
+}
+
+.si__artifact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: var(--s-3);
+}
+
+.si__artifact-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.si__artifact-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+}
+
+.si__download {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--ink-faint);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+}
+.si__download:hover { color: var(--accent); border-color: var(--accent-line); }
+
+.si__media { width: 100%; display: block; }
+.si__media.si__video { border-radius: 4px; max-height: 60vh; background: #000; }
+
+.si__empty {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-ghost);
+}
+
+/* ---------- segment tables ---------- */
+
+.si__table-scroll {
+  overflow-x: auto;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.si__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.si__table th {
+  position: sticky;
+  top: 0;
+  background: var(--sunken);
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-ghost);
+  padding: 0 var(--s-3) var(--s-2) 0;
+  white-space: nowrap;
+}
+
+.si__table td {
+  padding: var(--s-2) var(--s-3) var(--s-2) 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.si__num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.si__dim { color: var(--ink-faint); }
+
+/* The original sits above its translation so the pair reads as one unit and
+   the eye can compare length — which is what the timing budget is about. */
+.si__source { display: block; }
+.si__target {
+  display: block;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .si { padding: var(--s-4); }
+  .si__head { grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); }
+  .si__meta {
+    grid-column: 2;
+    justify-content: flex-start;
+    margin-top: var(--s-2);
+  }
+  .si__body { padding-left: 0; }
+}
