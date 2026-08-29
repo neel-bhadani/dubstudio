@@ -26,3 +26,18 @@ services:
       - artifacts:/data
       - ./models:/models
       - ./pipeline-service/pipeline:/app/pipeline:ro
+
+  # Browser UI for the database, dev overlay only — it is deliberately not in
+  # docker-compose.yml, because it exposes every collection with no auth.
+  mongo-express:
+    image: mongo-express:1.0.2
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/
+      ME_CONFIG_BASICAUTH: "false"
+      ME_CONFIG_SITE_BASEURL: /
+    depends_on:
+      mongo:
+        condition: service_healthy
