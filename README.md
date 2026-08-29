@@ -48,13 +48,13 @@ See [`pipeline-service/README.md`](pipeline-service/README.md) for the details.
 
 ## Status
 
-Working: the pipeline worker, the frontend, the queue contract, Docker
-composition.
+All four services build and run. Register, login, plan selection and upload
+work against the live API, and the worker claims a queued job and runs its
+stages — verified on a 20-second clip with `language=ES`.
 
-**Not yet written: the Go API.** `backend/` was the Express implementation and
-has been removed; its replacement is in progress. Until it lands `docker
-compose up` cannot build the `api` service, though `mongo`, `worker` and `web`
-are fine.
+The Go API replaced the Express one in `backend/`. Its tests pass (models,
+auth, routes, ws) and it seeds nothing on boot — run `scripts/seed.js` once, or
+uploads are rejected with *"That language isn't available for dubbing."*
 
 Deliberately absent, both CUDA-bound and out of reach on Intel integrated
 graphics:
@@ -70,8 +70,16 @@ later means implementing a stage, not restructuring.
 
 ```bash
 cp .env.example .env      # set JWT_SECRET at minimum
-docker compose up
+docker compose up -d
+
+# Seed the catalog. The API validates every upload against it, so job
+# creation returns 400 until this has run at least once. Idempotent.
+docker compose exec -T mongo mongosh dubstudio --quiet < scripts/seed.js
 ```
+
+That brings up `web` on :3000, `api` on :5000, and mongo on :27017. A new
+account starts with no plan, so pick one before uploading — the UI does this,
+or `POST /api/billing/change-plan` with `{"planKey":"starter"}`.
 
 `HF_TOKEN` is needed only for speaker diarization; without it that step is
 skipped rather than failing. Billing and mail degrade to disabled and to

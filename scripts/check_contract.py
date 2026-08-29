@@ -14,12 +14,18 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-GO_MODELS = ROOT / "backend-go/internal/models/models.go"
-GO_QUEUE = ROOT / "backend-go/internal/jobs/queue.go"
+GO_JOB = ROOT / "backend/internal/models/job.go"
+GO_COLLECTIONS = ROOT / "backend/internal/models/collections.go"
+GO_APP = ROOT / "backend/internal/app/app.go"
 PY_STORE = ROOT / "pipeline-service/pipeline/store.py"
 
 
 def grab(path: Path, pattern: str, group=1, flags=0) -> str:
+    if not path.exists():
+        raise SystemExit(
+            f"{path.relative_to(ROOT)} is missing — this checks the Go API against\n"
+            "the Python worker, so both trees have to be present."
+        )
     m = re.search(pattern, path.read_text(), flags)
     if not m:
         raise SystemExit(f"could not find /{pattern}/ in {path.relative_to(ROOT)}")
@@ -37,14 +43,14 @@ def main() -> int:
 
     print("job queue contract")
 
-    go_stages = re.findall(r'"(\w+)"', grab(GO_MODELS, r"var Stages = \[\]string\{([^}]*)\}"))
+    go_stages = re.findall(r'"(\w+)"', grab(GO_JOB, r"var Stages = \[\]string\{([^}]*)\}"))
     py_stages = re.findall(r'"(\w+)"', grab(PY_STORE, r"STAGES = \[([^\]]*)\]"))
     compare("stages", go_stages, py_stages)
 
     # Anchored to the const block so ColJobs = "episodes" isn't mistaken for a
     # Job* status constant.
     go_status = sorted(
-        v for _, v in re.findall(r"\bJob(Queued|Running|Complete|Failed)\s*=\s*\"(\w+)\"", GO_MODELS.read_text())
+        v for _, v in re.findall(r"\bJob(Queued|Running|Complete|Failed)\s*=\s*\"(\w+)\"", GO_JOB.read_text())
     )
     py_status = sorted(
         v for _, v in re.findall(r"^(QUEUED|RUNNING|COMPLETE|FAILED)\s*=\s*\"(\w+)\"", PY_STORE.read_text(), re.M)
@@ -53,17 +59,12 @@ def main() -> int:
 
     compare(
         "collection",
-        grab(GO_MODELS, r'ColJobs\s*=\s*"(\w+)"'),
+        grab(GO_JOB, r'ColJobs\s*=\s*"(\w+)"'),
         grab(PY_STORE, r'self\.jobs = self\.db\["(\w+)"\]'),
     )
     compare(
-        "lease seconds",
-        int(grab(GO_QUEUE, r"LeaseDuration = (\d+) \* time\.Second")),
-        int(grab(PY_STORE, r"LEASE_SECONDS = (\d+)")),
-    )
-    compare(
         "max attempts",
-        int(grab(GO_MODELS, r"MaxAttempts = (\d+)")),
+        int(grab(GO_JOB, r"MaxAttempts = (\d+)")),
         int(grab(PY_STORE, r"MAX_ATTEMPTS = (\d+)")),
     )
 
@@ -76,6 +77,17 @@ def main() -> int:
           f"{'ok' if ratio >= 2 else 'TOO TIGHT'}")
     if ratio < 2:
         problems.append("heartbeat margin")
+
+    # Only the worker sets leaseUntil, so there is no Go-side lease constant to
+    # compare. What does have to hold across the two is that the API's reaper
+    # sweeps at least as often as a lease can lapse — otherwise a crashed
+    # worker's job sits unclaimable for longer than the lease implies.
+    reaper = int(grab(GO_APP, r"ReaperInterval = (\d+) \* time\.Second"))
+    lease = int(grab(PY_STORE, r"LEASE_SECONDS = (\d+)"))
+    status = "ok" if reaper <= lease else "TOO SLOW"
+    print(f"  {'reaper sweep':<14} go={reaper}s{'':<44} py lease={lease}s{'':<11} {status}")
+    if reaper > lease:
+        problems.append("reaper interval")
 
     print()
     if problems:

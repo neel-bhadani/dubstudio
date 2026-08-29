@@ -30,6 +30,9 @@ services:
       start_period: 20s
 
   api:
+    # Named explicitly so `up` reuses this tag instead of rebuilding, and so
+    # the image can be built out-of-band when the context is unavailable.
+    image: dubstudio-api:latest
     build:
       context: ./backend
     restart: unless-stopped
@@ -63,6 +66,7 @@ services:
       start_period: 10s
 
   worker:
+    image: dubstudio-worker:latest
     build:
       context: ./pipeline-service
     restart: unless-stopped
@@ -95,6 +99,7 @@ services:
     stop_grace_period: 120s
 
   web:
+    image: dubstudio-web:latest
     build:
       context: ./frontend
       args:
