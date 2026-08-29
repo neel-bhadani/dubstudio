@@ -29,9 +29,13 @@ def _whisper():
 def _diarizer():
     from pyannote.audio import Pipeline
 
+    # `token`, not `use_auth_token`: pyannote.audio 4.x renamed the argument,
+    # and passing the old name raises TypeError — which the caller swallows as
+    # "diarization failed", so every segment silently collapses onto one
+    # speaker instead of the run failing loudly.
     return Pipeline.from_pretrained(
         "pyannote/speaker-diarization-3.1",
-        use_auth_token=config.HF_TOKEN or None,
+        token=config.HF_TOKEN or None,
     )
 
 

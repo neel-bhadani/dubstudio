@@ -14,14 +14,19 @@ demucs>=4.1.0
 
 # Stage 2
 faster-whisper>=1.1.0
-pyannote.audio>=3.3.0
+# Upper-bounded on purpose. 4.0 renamed from_pretrained's `use_auth_token` to
+# `token`; an unpinned >=3.3 silently upgraded and broke diarization. Every
+# other pin here is a floor with no ceiling and carries the same risk — this
+# file wants replacing with a lockfile.
+pyannote.audio>=3.3.0,<5
 
 # Stage 3
 transformers>=4.46
 sentencepiece>=0.2.0
 
 # Stage 4
-piper-tts>=1.2.0
+# >=1.3 for synthesize_wav; upper-bounded for the same reason as pyannote.
+piper-tts>=1.7.0,<2
 soundfile>=0.12.1
 numpy>=1.26
 pymongo>=4.10

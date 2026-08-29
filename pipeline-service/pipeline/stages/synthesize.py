@@ -49,8 +49,13 @@ def _speak(voice, text: str, dest: Path) -> float:
     """Render `text` to `dest`, returning its duration in seconds."""
     import wave
 
+    # synthesize_wav, not synthesize: since piper-tts 1.3 `synthesize` returns
+    # an iterable of AudioChunk and takes a SynthesisConfig as its second
+    # argument. Passing a Wave_write there is silently accepted and the
+    # generator is never consumed, so nothing is written and the file only
+    # fails on close with "# channels not specified".
     with wave.open(str(dest), "wb") as wav:
-        voice.synthesize(text, wav)
+        voice.synthesize_wav(text, wav)
     info = sf.info(str(dest))
     return info.duration
 
