@@ -1,0 +1,27 @@
+# CPU-only. Installing the default torch wheel would pull ~2.5GB of CUDA
+# libraries that cannot be used on this machine.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+fastapi>=0.115
+uvicorn[standard]>=0.32
+python-multipart>=0.0.12
+
+torch>=2.6
+torchaudio>=2.6
+
+# Stage 1
+demucs>=4.1.0
+
+# Stage 2
+faster-whisper>=1.1.0
+pyannote.audio>=3.3.0
+
+# Stage 3
+transformers>=4.46
+sentencepiece>=0.2.0
+
+# Stage 4
+piper-tts>=1.2.0
+soundfile>=0.12.1
+numpy>=1.26
+pymongo>=4.10
