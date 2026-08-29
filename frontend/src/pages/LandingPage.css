@@ -82,14 +82,20 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  /* Fades the globe out behind the copy so text never sits on live geometry
-     at low contrast. */
-  mask-image: radial-gradient(120% 90% at 72% 45%, #000 30%, transparent 72%);
+  /* The chain runs the full width, so the mask is horizontal rather than a
+     radial pocket: it thins the stream behind the copy on the left and lets it
+     read at full strength on the right, then fades it into the section below
+     so there is no hard canvas edge. */
+  mask-image:
+    linear-gradient(100deg, transparent 2%, rgba(0, 0, 0, 0.28) 26%, #000 58%),
+    linear-gradient(0deg, transparent 1%, #000 24%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
 }
 
 .hero__inner {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--s-7);
   min-height: min(760px, 88dvh);
@@ -152,12 +158,6 @@
   display: flex;
   gap: var(--s-3);
   flex-wrap: wrap;
-}
-
-.hero__stage {
-  position: relative;
-  aspect-ratio: 1;
-  min-height: 340px;
 }
 
 /* ---------- language marquee ---------- */
@@ -289,6 +289,12 @@
 /* ---------- responsive ---------- */
 
 @media (max-width: 1023px) {
+  .hero__canvas {
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, #000 44%, transparent 96%);
+    mask-composite: add;
+    -webkit-mask-composite: source-over;
+  }
+
   .hero__inner {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-6);
@@ -304,18 +310,6 @@
 
   .hero__actions {
     justify-content: center;
-  }
-
-  .hero__stage {
-    order: -1;
-    min-height: 260px;
-    max-width: 420px;
-    margin-inline: auto;
-    width: 100%;
-  }
-
-  .hero__canvas {
-    mask-image: radial-gradient(90% 60% at 50% 28%, #000 40%, transparent 78%);
   }
 }
 

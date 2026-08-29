@@ -7,7 +7,7 @@ import './LandingPage.css';
 
 // three.js is ~600kB. Splitting it out keeps it off the critical path for
 // everyone who lands on an app route instead of the marketing page.
-const VoiceGlobe = lazy(() => import('../components/three/VoiceGlobe'));
+const SignalChain = lazy(() => import('../components/three/SignalChain'));
 
 const LANGUAGES = [
   ['Spanish', 'ES'], ['French', 'FR'], ['German', 'DE'], ['Italian', 'IT'],
@@ -115,7 +115,7 @@ export default function LandingPage() {
       <section className="hero">
         <div className="hero__canvas">
           <Suspense fallback={null}>
-            <VoiceGlobe interactive={false} />
+            <SignalChain interactive={false} />
           </Suspense>
         </div>
 
@@ -137,8 +137,6 @@ export default function LandingPage() {
               </Button>
             </div>
           </div>
-
-          <div className="hero__stage" aria-hidden="true" />
         </div>
       </section>
 
