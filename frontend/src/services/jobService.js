@@ -1,4 +1,4 @@
-import { API_BASE } from '../constants/api';
+ import { API_BASE } from '../constants/api';
 
 const authHeaders = () => ({
     Authorization: `Bearer ${localStorage.getItem('token')}`,

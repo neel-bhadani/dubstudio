@@ -1,0 +1,133 @@
+/* DubStudio design tokens.
+ *
+ * The visual world here is a broadcast/mastering desk: precision instruments,
+ * VU-meter amber, deep neutral panels. Deliberately not the near-black +
+ * acid-neon look the old theme had.
+ *
+ * Everything downstream reads these variables. Nothing should hardcode a hex.
+ */
+
+:root {
+  /* --- surfaces -------------------------------------------------------
+   * A dark ground is the right call for a video tool: the footage should be
+   * the brightest thing on screen, not the chrome around it. These are
+   * cool-neutral rather than pure black, so panels can stack legibly.
+   */
+  --ground: #131417;
+  --surface: #1A1C21;
+  --raised: #212429;
+  --sunken: #0E0F12;
+  --line: #2B2F36;
+  --line-strong: #3A404A;
+
+  /* --- ink ------------------------------------------------------------
+   * Warm off-white rather than #FFF — pure white on a dark panel glares.
+   */
+  --ink: #E9E6E1;
+  --ink-dim: #9AA0A8;
+  --ink-faint: #676D75;
+  --ink-ghost: #464B53;
+
+  /* --- accent ---------------------------------------------------------
+   * Signal amber, the colour of a VU needle. One accent, used sparingly.
+   */
+  --accent: #E39B4C;
+  --accent-deep: #B9762F;
+  --accent-soft: rgba(227, 155, 76, 0.14);
+  --accent-line: rgba(227, 155, 76, 0.35);
+
+  /* --- semantic -------------------------------------------------------
+   * Separate from the accent, except `running`: a job in flight IS the
+   * brand state, so it borrows the accent deliberately.
+   */
+  --ok: #6BB39B;
+  --ok-soft: rgba(107, 179, 155, 0.14);
+  --bad: #CF6250;
+  --bad-soft: rgba(207, 98, 80, 0.14);
+  --queued: var(--ink-faint);
+  --queued-soft: rgba(103, 109, 117, 0.14);
+
+  /* --- type -----------------------------------------------------------
+   * Three faces, three jobs. The old theme set `sans` and `serif` to the
+   * same family, which is why nothing had hierarchy.
+   */
+  --font-display: 'Archivo', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Fluid scale — one ratio, no ad-hoc sizes. */
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+  --text-2xl: clamp(1.5rem, 1.3rem + 0.9vw, 2.125rem);
+  --text-3xl: clamp(2rem, 1.6rem + 1.8vw, 3.25rem);
+  --text-4xl: clamp(2.5rem, 1.8rem + 3.2vw, 4.75rem);
+
+  /* --- space ----------------------------------------------------------
+   * A 4px base. Layout uses gap, never stacked margins.
+   */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+
+  --r-sm: 5px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 18px;
+  --r-pill: 999px;
+
+  /* --- depth ----------------------------------------------------------
+   * Shadows on a dark ground read as haze unless they're near-black and
+   * paired with a hairline.
+   */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+
+  /* --- layout ---------------------------------------------------------- */
+  --rail-w: 244px;
+  --rail-w-collapsed: 72px;
+  --topbar-h: 60px;
+  --content-max: 1440px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 240ms;
+}
+
+/* The app is dark-first by design. This block exists so the tokens still
+ * resolve sensibly if a light context is ever introduced, rather than
+ * leaving colours defined only inside a media query. */
+@media (prefers-color-scheme: light) {
+  :root[data-theme='light'] {
+    --ground: #F4F3F0;
+    --surface: #FFFFFF;
+    --raised: #FBFAF8;
+    --sunken: #E9E7E3;
+    --line: #DFDCD6;
+    --line-strong: #C4C0B8;
+    --ink: #1B1D21;
+    --ink-dim: #5B6169;
+    --ink-faint: #858B93;
+    --ink-ghost: #A9AEB5;
+    --accent: #B9762F;
+    --accent-deep: #8F5A21;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+    --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 1ms;
+  }
+}

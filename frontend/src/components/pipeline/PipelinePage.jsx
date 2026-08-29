@@ -132,6 +132,10 @@ const PipelinePage = () => {
             onMouseEnter={(e) => e.currentTarget.style.color = '#EDEEF0'}
             onMouseLeave={(e) => e.currentTarget.style.color = '#6B7280'}
           >Pricing</span>
+          <span onClick={() => navigate('/mocaplens')} style={{ cursor: 'pointer', transition: 'color 0.2s' }}
+            onMouseEnter={(e) => e.currentTarget.style.color = '#EDEEF0'}
+            onMouseLeave={(e) => e.currentTarget.style.color = '#6B7280'}
+          >MoCapLens</span>
           <span onClick={() => navigate('/signup')} style={{
             cursor: 'pointer',
             border: '1px solid rgba(255,255,255,0.15)',

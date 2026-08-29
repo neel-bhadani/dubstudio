@@ -43,6 +43,11 @@ export const billingService = {
     return handleResponse(res);
   },
 
+  async getInvoice(id) {
+    const res = await fetch(`${API_BASE}/billing/invoices/${id}`, { headers: authHeaders() });
+    return handleResponse(res);
+  },
+
   async createPortalSession() {
     const res = await fetch(`${API_BASE}/billing/create-portal-session`, {
       method: 'POST',

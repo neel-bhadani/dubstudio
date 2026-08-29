@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../components/shared/ThemeContext';
 import { AppShell } from '../components/layout/AppShell';
 import { billingService } from '../services/billingService';
 import { useToast } from '../components/shared/Toast';
 import { useIsMobile } from '../hooks/useMediaQuery';
+import { generateInvoicePdf } from '../utils/generateInvoicePdf';
 
 const formatDate = (iso) => {
   if (!iso) return '—';
@@ -200,6 +202,7 @@ const BillingPage = ({ onLogout, standalone = true }) => {
   const { colors } = useTheme();
   const { showToast } = useToast();
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
 
   const [plans, setPlans] = useState(DEMO_PLANS);
   const [subscription, setSubscription] = useState(DEMO_SUBSCRIPTION);
@@ -547,19 +550,60 @@ const BillingPage = ({ onLogout, standalone = true }) => {
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 padding: isMobile ? '10px 0' : '12px 0',
                 borderBottom: i < invoices.length - 1 ? `1px solid ${colors.divider}` : 'none',
+                flexDirection: isMobile ? 'column' : 'row',
+                gap: isMobile ? 8 : 0,
               }}>
                 <div>
                   <div style={{ fontSize: isMobile ? '0.75rem' : '0.8125rem', color: colors.text, fontWeight: 500 }}>
                     {formatDate(inv.created || inv.date)}
                   </div>
                   <div style={{ fontSize: isMobile ? '0.6875rem' : '0.75rem', color: colors.textDim, marginTop: 2 }}>
-                    {inv.status || 'paid'}
+                    {(inv.status || 'paid').charAt(0).toUpperCase() + (inv.status || 'paid').slice(1)}
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: isMobile ? '100%' : 'auto', justifyContent: isMobile ? 'space-between' : 'flex-end' }}>
                   <span style={{ fontSize: isMobile ? '0.75rem' : '0.8125rem', color: colors.text, fontWeight: 600 }}>
                     {formatCurrency(inv.total, inv.currency)}
                   </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <button
+                      onClick={() => {
+                        sessionStorage.setItem('currentInvoice', JSON.stringify(inv));
+                        navigate(`/billing/invoice/${inv.id}`);
+                      }}
+                      style={{
+                        padding: '5px 12px', borderRadius: 8,
+                        border: `1px solid ${colors.glassBorder}`, background: 'transparent',
+                        color: colors.textDim, fontSize: '0.6875rem', fontWeight: 500,
+                        cursor: 'pointer', fontFamily: "'Space Grotesk', sans-serif",
+                        transition: 'all 0.15s', whiteSpace: 'nowrap',
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.borderColor = colors.accent; e.currentTarget.style.color = colors.accent; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.borderColor = colors.glassBorder; e.currentTarget.style.color = colors.textDim; }}
+                    >
+                      View
+                    </button>
+                    <button
+                      onClick={() => generateInvoicePdf(inv)}
+                      style={{
+                        padding: '5px 12px', borderRadius: 8,
+                        border: 'none', background: 'rgba(0,230,195,0.12)',
+                        color: colors.accent, fontSize: '0.6875rem', fontWeight: 500,
+                        cursor: 'pointer', fontFamily: "'Space Grotesk', sans-serif",
+                        transition: 'all 0.15s', whiteSpace: 'nowrap',
+                        display: 'flex', alignItems: 'center', gap: 4,
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(0,230,195,0.2)'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(0,230,195,0.12)'; }}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                      PDF
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

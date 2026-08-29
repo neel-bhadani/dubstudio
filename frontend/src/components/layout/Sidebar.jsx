@@ -1,12 +1,10 @@
 import { useNavigate } from 'react-router-dom';
-import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTheme } from '../shared/ThemeContext';
 import { useToast } from '../shared/Toast';
 import { useActiveNav } from '../../hooks/useActiveNav';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { useAuth } from '../../hooks/useAuth';
-import { useNotifications } from '../shared/NotificationContext';
 import { NAV_ITEMS } from '../../constants/navigation';
 
 const Sidebar = ({ onLogout, mobileOpen, onCloseMobile }) => {
@@ -16,7 +14,6 @@ const Sidebar = ({ onLogout, mobileOpen, onCloseMobile }) => {
   const activeNav = useActiveNav();
   const isMobile = useIsMobile();
   const { user } = useAuth();
-  const notifications = useNotifications();
 
   const handleNav = (path) => {
     navigate(path);
@@ -27,7 +24,8 @@ const Sidebar = ({ onLogout, mobileOpen, onCloseMobile }) => {
 
   if (isMobile) {
     return (
-      <AnimatePresence>
+      <>
+        <AnimatePresence>
         {mobileOpen && (
           <>
             <motion.div
@@ -58,66 +56,38 @@ const Sidebar = ({ onLogout, mobileOpen, onCloseMobile }) => {
                 colors={colors} activeNav={activeNav} brightness={brightness}
                 setBrightness={setBrightness} onLogout={onLogout}
                 handleNav={handleNav} showToast={showToast} user={user}
-                notifications={notifications}
               />
             </motion.nav>
           </>
         )}
       </AnimatePresence>
+      </>
     );
   }
 
   return (
-    <nav style={{
-      width: sidebarWidth, flexShrink: 0,
-      background: colors.surface,
-      backdropFilter: 'blur(16px)',
-      WebkitBackdropFilter: 'blur(16px)',
-      borderRight: `1px solid ${colors.divider}`,
-      display: 'flex', flexDirection: 'column',
-      height: '100vh', position: 'sticky', top: 0,
-      overflowY: 'auto',
-    }}>
-      <SidebarContent
-        colors={colors} activeNav={activeNav} brightness={brightness}
-        setBrightness={setBrightness} onLogout={onLogout}
-        handleNav={handleNav} showToast={showToast} user={user}
-        notifications={notifications}
-      />
-    </nav>
+    <>
+      <nav style={{
+        width: sidebarWidth, flexShrink: 0,
+        background: colors.surface,
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+        borderRight: `1px solid ${colors.divider}`,
+        display: 'flex', flexDirection: 'column',
+        height: '100vh', position: 'sticky', top: 0,
+        overflowY: 'auto',
+      }}>
+        <SidebarContent
+          colors={colors} activeNav={activeNav} brightness={brightness}
+          setBrightness={setBrightness} onLogout={onLogout}
+          handleNav={handleNav} showToast={showToast} user={user}
+        />
+      </nav>
+    </>
   );
 };
 
-const SidebarContent = ({ colors, activeNav, brightness, setBrightness, onLogout, handleNav, showToast, user, notifications }) => {
-  const [notifOpen, setNotifOpen] = useState(false);
-  const notifRef = useRef(null);
-
-  useEffect(() => {
-    if (!notifOpen) return;
-    const handleClickOutside = (e) => {
-      if (notifRef.current && !notifRef.current.contains(e.target)) {
-        setNotifOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [notifOpen]);
-
-  const handleOpenNotif = () => {
-    setNotifOpen(prev => !prev);
-    if (!notifOpen && notifications) {
-      notifications.fetchNotifications({ page: 1, append: false });
-    }
-  };
-
-  const formatTime = (dateStr) => {
-    const diff = Date.now() - new Date(dateStr).getTime();
-    if (diff < 60000) return 'Just now';
-    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-    return `${Math.floor(diff / 86400000)}d ago`;
-  };
-
+const SidebarContent = ({ colors, activeNav, brightness, setBrightness, onLogout, handleNav, showToast, user }) => {
   return (
     <>
       <div style={{ padding: '20px', borderBottom: `1px solid ${colors.divider}` }}>
@@ -131,133 +101,6 @@ const SidebarContent = ({ colors, activeNav, brightness, setBrightness, onLogout
           <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: '14px', color: colors.text, flex: 1 }}>
             DUB<span style={{ color: colors.accent }}>//</span>STUDIO
           </span>
-          <div ref={notifRef} style={{ position: 'relative' }}>
-            <button
-              onClick={handleOpenNotif}
-              style={{
-                position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                width: 30, height: 30, borderRadius: 6,
-                background: notifOpen ? `${colors.accent}15` : 'transparent',
-                border: 'none', cursor: 'pointer', color: notifOpen ? colors.accent : colors.textDim,
-                transition: 'background 0.15s, color 0.15s',
-              }}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="16" height="16">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
-              {notifications && notifications.unreadCount > 0 && (
-                <span style={{
-                  position: 'absolute', top: 2, right: 2,
-                  width: 8, height: 8, borderRadius: '50%',
-                  background: colors.warm, border: `2px solid ${colors.surface}`,
-                }} />
-              )}
-            </button>
-
-            {notifOpen && (
-              <div style={{
-                position: 'absolute', top: 'calc(100% + 6px)', right: 0,
-                width: 'min(300px, calc(240px - 20px))', maxHeight: 400,
-                background: colors.surface,
-                border: `1px solid ${colors.divider}`,
-                borderRadius: 10, overflow: 'hidden',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
-                zIndex: 200,
-                display: 'flex', flexDirection: 'column',
-              }}>
-                <div style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '12px 14px', borderBottom: `1px solid ${colors.divider}`,
-                }}>
-                  <span style={{
-                    fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600,
-                    fontSize: 13, color: colors.text,
-                  }}>Notifications</span>
-                  {notifications && notifications.unreadCount > 0 && (
-                    <button
-                      onClick={() => notifications.markAllAsRead()}
-                      style={{
-                        background: 'none', border: 'none', cursor: 'pointer',
-                        fontSize: 11, color: colors.accent,
-                        fontFamily: "'JetBrains Mono', monospace",
-                      }}
-                    >Mark all read</button>
-                  )}
-                </div>
-                <div style={{ overflowY: 'auto', flex: 1 }}>
-                  {notifications && notifications.notifications.length === 0 && !notifications.loading && (
-                    <div style={{ padding: '24px 14px', textAlign: 'center', color: colors.textFaint, fontSize: 12 }}>
-                      No notifications yet
-                    </div>
-                  )}
-                  {notifications && notifications.notifications.map((n) => (
-                    <div
-                      key={n._id}
-                      onClick={() => {
-                        if (!n.read) notifications.markAsRead(n._id);
-                        if (n.link) { handleNav(n.link); setNotifOpen(false); }
-                      }}
-                      style={{
-                        padding: '10px 14px',
-                        borderBottom: `1px solid ${colors.divider}`,
-                        cursor: 'pointer',
-                        background: n.read ? 'transparent' : `${colors.accent}08`,
-                        transition: 'background 0.15s',
-                      }}
-                    >
-                      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                        {!n.read && (
-                          <div style={{
-                            width: 6, height: 6, borderRadius: '50%',
-                            background: colors.accent, marginTop: 5, flexShrink: 0,
-                          }} />
-                        )}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{
-                            fontSize: 12, fontWeight: n.read ? 400 : 600,
-                            color: n.read ? colors.textDim : colors.text,
-                            marginBottom: 2,
-                            fontFamily: "'Space Grotesk', sans-serif",
-                            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                          }}>{n.title}</div>
-                          <div style={{
-                            fontSize: 11, color: colors.textFaint,
-                            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                          }}>{n.message}</div>
-                          <div style={{
-                            fontSize: 10, color: colors.textFaint, marginTop: 3,
-                            fontFamily: "'JetBrains Mono', monospace",
-                          }}>{formatTime(n.createdAt)}</div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  {notifications && notifications.loading && (
-                    <div style={{ padding: '16px 14px', textAlign: 'center' }}>
-                      <div style={{
-                        width: 16, height: 16, borderRadius: '50%',
-                        border: `2px solid ${colors.divider}`, borderTopColor: colors.accent,
-                        animation: 'spin 0.6s linear infinite',
-                        margin: '0 auto',
-                      }} />
-                    </div>
-                  )}
-                  {notifications && notifications.hasMore && !notifications.loading && notifications.notifications.length > 0 && (
-                    <button
-                      onClick={() => notifications.loadMore()}
-                      style={{
-                        display: 'block', width: '100%', padding: '10px 0',
-                        background: 'none', border: 'none', cursor: 'pointer',
-                        color: colors.accent, fontSize: 11, textAlign: 'center',
-                        fontFamily: "'JetBrains Mono', monospace",
-                      }}
-                    >Load more</button>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 

@@ -1,0 +1,354 @@
+/* Marketing shell + landing. Separate from the app shell because the public
+ * site has a horizontal nav and full-bleed sections, not a rail. */
+
+.site {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- marketing nav ---------- */
+
+.sitenav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid transparent;
+  background: color-mix(in srgb, var(--ground) 85%, transparent);
+  backdrop-filter: blur(14px);
+  transition: border-color var(--dur) var(--ease);
+}
+
+.sitenav[data-stuck='true'] {
+  border-bottom-color: var(--line);
+}
+
+.sitenav__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  height: var(--topbar-h);
+}
+
+.sitenav__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-right: auto;
+}
+
+.sitenav__links {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+.sitenav__link {
+  padding: 7px var(--s-3);
+  border-radius: var(--r-md);
+  font-size: var(--text-sm);
+  color: var(--ink-dim);
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.sitenav__link:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sitenav__link[aria-current='page'] {
+  color: var(--ink);
+}
+
+.sitenav__cta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.sitenav__burger {
+  display: none;
+}
+
+/* ---------- hero ---------- */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.hero__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Fades the globe out behind the copy so text never sits on live geometry
+     at low contrast. */
+  mask-image: radial-gradient(120% 90% at 72% 45%, #000 30%, transparent 72%);
+}
+
+.hero__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-7);
+  min-height: min(760px, 88dvh);
+  padding-block: var(--s-9);
+}
+
+.hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-5);
+  max-width: 34ch;
+}
+
+.hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 5px 10px 5px 6px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero__eyebrow b {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 5px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: #17130E;
+  font-weight: 700;
+}
+
+.hero h1 {
+  font-size: var(--text-4xl);
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.hero__lede {
+  font-size: var(--text-lg);
+  color: var(--ink-dim);
+  max-width: 46ch;
+}
+
+.hero__actions {
+  display: flex;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+
+.hero__stage {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 340px;
+}
+
+/* ---------- language marquee ---------- */
+
+.langs {
+  border-block: 1px solid var(--line);
+  padding-block: var(--s-4);
+  overflow: hidden;
+}
+
+.langs__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-6);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-faint);
+  white-space: nowrap;
+  width: max-content;
+  animation: marquee 46s linear infinite;
+}
+
+.langs:hover .langs__row {
+  animation-play-state: paused;
+}
+
+.langs__row span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.langs__row b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+@keyframes marquee {
+  to {
+    translate: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .langs__row {
+    animation: none;
+  }
+}
+
+/* ---------- pipeline strip ---------- */
+
+.section {
+  padding-block: var(--s-9);
+}
+
+.section__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  max-width: 56ch;
+  margin-bottom: var(--s-7);
+}
+
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.stage {
+  background: var(--surface);
+  padding: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  transition: background var(--dur) var(--ease);
+}
+
+.stage:hover {
+  background: var(--raised);
+}
+
+.stage__n {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+
+.stage__name {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.stage__tool {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+
+.stage__body {
+  font-size: var(--text-sm);
+  color: var(--ink-dim);
+}
+
+/* ---------- footer ---------- */
+
+.footer {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-block: var(--s-6);
+}
+
+.footer__inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 1023px) {
+  .hero__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-6);
+    padding-block: var(--s-7);
+    min-height: 0;
+  }
+
+  .hero__copy {
+    max-width: none;
+    align-items: center;
+    text-align: center;
+  }
+
+  .hero__actions {
+    justify-content: center;
+  }
+
+  .hero__stage {
+    order: -1;
+    min-height: 260px;
+    max-width: 420px;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .hero__canvas {
+    mask-image: radial-gradient(90% 60% at 50% 28%, #000 40%, transparent 78%);
+  }
+}
+
+@media (max-width: 719px) {
+  .sitenav__links {
+    display: none;
+  }
+
+  .sitenav__burger {
+    display: grid;
+  }
+
+  /* The public nav collapses to a sheet rather than a rail — a marketing
+     site has few enough destinations that a full drawer is overkill. */
+  .sitesheet {
+    position: fixed;
+    inset: var(--topbar-h) 0 auto 0;
+    z-index: 29;
+    display: flex;
+    flex-direction: column;
+    padding: var(--s-3);
+    gap: 2px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .sitesheet .sitenav__link {
+    padding: var(--s-3);
+    font-size: var(--text-base);
+  }
+
+  .hero h1 {
+    font-size: clamp(2.1rem, 8vw, 3rem);
+  }
+}

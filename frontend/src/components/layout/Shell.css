@@ -1,0 +1,344 @@
+/* Application shell.
+ *
+ * One layout, three states, driven entirely by width:
+ *   ≥1200px  full rail with labels
+ *   900–1199  icon-only rail, labels on hover
+ *   <900      rail becomes an off-canvas drawer behind a top bar
+ *
+ * Nothing here is duplicated per breakpoint — the rail is the same element in
+ * all three, which is what keeps desktop and mobile from drifting apart.
+ */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+/* ---------- rail ---------- */
+
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: var(--s-5) var(--s-3) var(--s-4);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 40;
+}
+
+.rail__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-inline: var(--s-3);
+  min-height: 32px;
+}
+
+.rail__mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  background: linear-gradient(145deg, var(--accent), var(--accent-deep));
+  display: grid;
+  place-items: center;
+  color: #17130E;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.rail__wordmark {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.rail__groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  flex: 1;
+}
+
+.rail__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rail__heading {
+  padding: 0 var(--s-3) var(--s-2);
+}
+
+.rail__link {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 9px var(--s-3);
+  border-radius: var(--r-md);
+  color: var(--ink-dim);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  position: relative;
+}
+
+.rail__link svg {
+  flex: none;
+}
+
+.rail__link:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+}
+
+.rail__link[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Active marker on the rail edge — states the selection twice (colour and
+   position) so it survives being viewed on a poor screen. */
+.rail__link[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--s-3) * -1 + 2px);
+  top: 50%;
+  translate: 0 -50%;
+  width: 2px;
+  height: 16px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+}
+
+.rail__link--emphasis {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.rail__link--emphasis:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.rail__foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+
+.rail__user {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-md);
+  min-width: 0;
+}
+
+.rail__avatar {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: var(--r-pill);
+  display: grid;
+  place-items: center;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--ink-dim);
+  text-transform: uppercase;
+}
+
+.rail__identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.rail__name {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail__email {
+  font-size: var(--text-2xs);
+  color: var(--ink-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- main ---------- */
+
+.shell__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell__content {
+  flex: 1;
+  padding-block: var(--s-6) var(--s-9);
+}
+
+/* ---------- top bar (mobile only) ---------- */
+
+.topbar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  align-items: center;
+  gap: var(--s-3);
+  height: var(--topbar-h);
+  padding-inline: var(--s-4);
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar__spacer {
+  flex: 1;
+}
+
+.iconbtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--r-md);
+  color: var(--ink-dim);
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.iconbtn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+}
+
+.scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+/* ---------- 900–1199: icon rail ---------- */
+
+@media (max-width: 1199px) and (min-width: 900px) {
+  .shell {
+    grid-template-columns: var(--rail-w-collapsed) minmax(0, 1fr);
+  }
+
+  .rail {
+    padding-inline: var(--s-2);
+    align-items: stretch;
+  }
+
+  .rail__wordmark,
+  .rail__heading,
+  .rail__identity {
+    display: none;
+  }
+
+  .rail__brand,
+  .rail__link,
+  .rail__user {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .rail__link[aria-current='page']::before {
+    left: -2px;
+  }
+
+  /* Label appears as a tooltip so the icon rail stays usable. */
+  .rail__link>span {
+    position: absolute;
+    left: calc(100% + 10px);
+    padding: 5px 9px;
+    border-radius: var(--r-sm);
+    background: var(--raised);
+    box-shadow: var(--shadow-md), inset 0 0 0 1px var(--line-strong);
+    font-size: var(--text-xs);
+    color: var(--ink);
+    opacity: 0;
+    pointer-events: none;
+    translate: -4px 0;
+    transition: opacity var(--dur) var(--ease), translate var(--dur) var(--ease);
+    z-index: 50;
+  }
+
+  .rail__link:hover>span,
+  .rail__link:focus-visible>span {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* ---------- <900: drawer ---------- */
+
+@media (max-width: 899px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .topbar {
+    display: flex;
+  }
+
+  .rail {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    width: min(80vw, var(--rail-w));
+    translate: -100% 0;
+    transition: translate var(--dur) var(--ease);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .rail[data-open='true'] {
+    translate: 0 0;
+  }
+
+  .scrim[data-open='true'] {
+    display: block;
+  }
+
+  .shell__content {
+    padding-block: var(--s-5) var(--s-8);
+  }
+}
+
+/* Respect the notch / home indicator on phones. */
+@supports (padding: max(0px)) {
+  @media (max-width: 899px) {
+    .rail {
+      padding-bottom: max(var(--s-4), env(safe-area-inset-bottom));
+    }
+  }
+}

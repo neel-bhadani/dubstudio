@@ -47,6 +47,15 @@ export const adminService = {
         return handleRes(res);
     },
 
+    async resetPassword(id, newPassword) {
+        const res = await fetch(`${API_BASE}/admin/users/${id}/reset-password`, {
+            method: 'PUT',
+            headers: authHeaders(),
+            body: JSON.stringify({ newPassword }),
+        });
+        return handleRes(res);
+    },
+
     async deleteUser(id) {
         const res = await fetch(`${API_BASE}/admin/users/${id}`, {
             method: 'DELETE',
@@ -175,6 +184,15 @@ export const adminService = {
     // Languages
     async listAllLanguages() {
         const res = await fetch(`${API_BASE}/admin/languages`, { headers: authHeaders() });
+        return handleRes(res);
+    },
+
+    // Cache Management
+    async clearModelCache() {
+        const res = await fetch(`${API_BASE}/admin/cache/clear`, {
+            method: 'POST',
+            headers: authHeaders(),
+        });
         return handleRes(res);
     },
 };

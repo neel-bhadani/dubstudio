@@ -18,12 +18,6 @@ const ADMIN_NAV = [
       { id: 'admin-chats', label: 'Chats', icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', path: '/admin/chats' },
     ],
   },
-  {
-    section: 'Back to App',
-    links: [
-      { id: 'dashboard', label: 'Dashboard', icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z', path: '/dashboard' },
-    ],
-  },
 ];
 
 const AdminSidebar = ({ onLogout, mobileOpen, onCloseMobile }) => {

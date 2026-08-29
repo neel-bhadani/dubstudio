@@ -8,18 +8,15 @@ import { useToast } from './components/shared/Toast';
 import { NotificationProvider } from './components/shared/NotificationContext';
 import BackgroundLayer from './effects/BackgroundLayer';
 import CustomCursor from './components/ui/CustomCursor';
-import MainPage from './components/blindsight/MainPage';
-import HomePage from './components/blindsight/HomePage';
-import AboutPage from './components/blindsight/AboutPage';
-import ProductPage from './components/blindsight/ProductPage';
-import PricingPage from './components/blindsight/PricingPage';
-import ContactPage from './components/blindsight/ContactPage';
-import MemoryDetailPage from './components/blindsight/MemoryDetailPage';
-import TestBackgroundPage from './pages/TestBackgroundPage';
-import TestVantagePage from './pages/TestVantagePage';
+import LandingPage from './pages/LandingPage';
 import PipelinePage from './components/pipeline/PipelinePage';
 import SettingsPage from './pages/SettingsPage';
 import BillingPage from './pages/BillingPage';
+import InvoiceDetailPage from './pages/InvoiceDetailPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import VerifyEmailPage from './pages/VerifyEmailPage';
+import EmailVerifiedPage from './pages/EmailVerifiedPage';
 import VideoPlayerPage from './pages/VideoPlayerPage';
 import DashboardPage from './pages/DashboardPage';
 import NewDubPage from './pages/NewDubPage';
@@ -176,6 +173,58 @@ const AuthInput = ({ value, onChange, type = 'text', placeholder }) => {
   );
 };
 
+const EyeIcon = ({ open }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    {open ? (
+      <>
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </>
+    ) : (
+      <>
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      </>
+    )}
+  </svg>
+);
+
+const PasswordInput = ({ value, onChange, placeholder }) => {
+  const { colors } = useTheme();
+  const [visible, setVisible] = useState(false);
+  return (
+    <div style={{ position: 'relative' }}>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        type={visible ? 'text' : 'password'}
+        placeholder={placeholder}
+        style={{
+          width: '100%', padding: '13px 40px 13px 14px', background: '#14161A',
+          border: `1px solid ${colors.glassBorder}`, borderRadius: 6,
+          color: colors.text, fontFamily: "'JetBrains Mono', monospace",
+          fontSize: 13.5, outline: 'none', transition: 'border-color 0.2s',
+        }}
+        onFocus={(e) => { e.currentTarget.style.borderColor = colors.accent; }}
+        onBlur={(e) => { e.currentTarget.style.borderColor = colors.glassBorder; }}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        style={{
+          position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+          background: 'none', border: 'none', cursor: 'pointer', color: colors.textDim,
+          padding: 4, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}
+      >
+        <EyeIcon open={visible} />
+      </button>
+    </div>
+  );
+};
+
 const STAGES = ['Separation', 'Transcription', 'Translation', 'Voice match', 'Synthesis', 'Lip-sync', 'Mux'];
 
 const AuthPage = ({ onLoginSuccess }) => {
@@ -221,8 +270,13 @@ const AuthPage = ({ onLoginSuccess }) => {
       try {
         const user = await authService.login({ identifier: identifier.trim(), password });
         showToast('Signed in successfully', 'success');
+        if (user.emailVerified === false) {
+          sessionStorage.setItem('verifyEmail', identifier.trim());
+          navigate('/verify-email');
+          return;
+        }
         onLoginSuccess?.(user);
-        navigate('/dashboard');
+        navigate(user.role === 'admin' ? '/admin' : '/dashboard');
       } catch (err) {
         setError(err.message);
       } finally {
@@ -239,16 +293,15 @@ const AuthPage = ({ onLoginSuccess }) => {
       }
       setLoading(true);
       try {
-        await authService.register({
+        const result = await authService.register({
           firstName: firstName.trim(),
           lastName: lastName.trim(),
           username: username.trim(),
           email: email.trim(),
           password: signupPassword,
         });
-        showToast('Account created. Please sign in.', 'success');
-        setTab('Sign In');
-        setError('Account created. Please sign in.');
+        sessionStorage.setItem('verifyEmail', email.trim());
+        navigate('/verify-email');
       } catch (err) {
         setError(err.message);
       } finally {
@@ -362,11 +415,11 @@ const AuthPage = ({ onLoginSuccess }) => {
               </div>
 
               <form onSubmit={handleSubmit}>
-                <AuthField label="Email">
+                <AuthField label="Email or Username">
                   <AuthInput value={identifier} onChange={setIdentifier} placeholder="you@studio.com" />
                 </AuthField>
                 <AuthField label="Password">
-                  <AuthInput value={password} onChange={setPassword} type="password" placeholder="••••••••" />
+                  <PasswordInput value={password} onChange={setPassword} placeholder="••••••••" />
                 </AuthField>
 
                 <div style={{
@@ -381,7 +434,10 @@ const AuthPage = ({ onLoginSuccess }) => {
                     />
                     Remember me
                   </label>
-                  <a href="#" style={{ color: colors.accent, textDecoration: 'none' }}>Forgot password?</a>
+                  <span
+                    onClick={() => navigate('/forgot-password')}
+                    style={{ color: colors.accent, cursor: 'pointer' }}
+                  >Forgot password?</span>
                 </div>
 
                 {error && (
@@ -464,10 +520,10 @@ const AuthPage = ({ onLoginSuccess }) => {
                   <AuthInput value={email} onChange={setEmail} type="email" placeholder="you@studio.com" />
                 </AuthField>
                 <AuthField label="Password">
-                  <AuthInput value={signupPassword} onChange={setSignupPassword} type="password" placeholder="••••••••" />
+                  <PasswordInput value={signupPassword} onChange={setSignupPassword} placeholder="••••••••" />
                 </AuthField>
                 <AuthField label="Confirm Password">
-                  <AuthInput value={confirmPassword} onChange={setConfirmPassword} type="password" placeholder="••••••••" />
+                  <PasswordInput value={confirmPassword} onChange={setConfirmPassword} placeholder="••••••••" />
                 </AuthField>
 
                 {error && (
@@ -548,13 +604,17 @@ function AppRoutes() {
       <NotificationProvider>
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<AnimatedPage><PipelinePage /></AnimatedPage>} />
+          <Route path="/" element={<AnimatedPage><LandingPage /></AnimatedPage>} />
           <Route path="/login" element={<AnimatedPage><AuthPage onLoginSuccess={handleLoginSuccess} /></AnimatedPage>} />
           <Route path="/signup" element={<AnimatedPage><AuthPage onLoginSuccess={handleLoginSuccess} /></AnimatedPage>} />
-          <Route path="/product" element={<AnimatedPage><ProductPage /></AnimatedPage>} />
-          <Route path="/about" element={<AnimatedPage><AboutPage /></AnimatedPage>} />
-          <Route path="/pricing" element={<AnimatedPage><PricingPage /></AnimatedPage>} />
-          <Route path="/contact" element={<AnimatedPage><ContactPage /></AnimatedPage>} />
+          <Route path="/forgot-password" element={<AnimatedPage><ForgotPasswordPage /></AnimatedPage>} />
+          <Route path="/reset-password" element={<AnimatedPage><ResetPasswordPage /></AnimatedPage>} />
+          <Route path="/verify-email" element={<AnimatedPage><VerifyEmailPage /></AnimatedPage>} />
+          <Route path="/email-verified" element={<AnimatedPage><EmailVerifiedPage /></AnimatedPage>} />
+          <Route path="/product" element={<AnimatedPage><LandingPage /></AnimatedPage>} />
+          <Route path="/about" element={<AnimatedPage><LandingPage /></AnimatedPage>} />
+          <Route path="/pricing" element={<AnimatedPage><LandingPage /></AnimatedPage>} />
+          <Route path="/contact" element={<AnimatedPage><LandingPage /></AnimatedPage>} />
           <Route path="/dashboard" element={<ProtectedRoute><AnimatedPage><DashboardPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/jobs" element={<ProtectedRoute><AnimatedPage><JobsPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/job/:id" element={<ProtectedRoute><AnimatedPage><JobDetailPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
@@ -564,15 +624,11 @@ function AppRoutes() {
           <Route path="/languages" element={<ProtectedRoute><AnimatedPage><LanguagesPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/clips" element={<ProtectedRoute><AnimatedPage><DashboardPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/billing" element={<ProtectedRoute><AnimatedPage><BillingPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/billing/invoice/:id" element={<ProtectedRoute><AnimatedPage><InvoiceDetailPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><AnimatedPage><SettingsPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/chat" element={<ProtectedRoute><AnimatedPage><ChatPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/job/:id/play" element={<ProtectedRoute><AnimatedPage><VideoPlayerPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/episode/:id/play" element={<ProtectedRoute><AnimatedPage><VideoPlayerPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
-          <Route path="/memories" element={<AnimatedPage><HomePage /></AnimatedPage>} />
-          <Route path="/memories/:slug" element={<AnimatedPage><MemoryDetailPage /></AnimatedPage>} />
-          <Route path="/test" element={<AnimatedPage><TestBackgroundPage /></AnimatedPage>} />
-          <Route path="/tunnel" element={<AnimatedPage><TestBackgroundPage /></AnimatedPage>} />
-          <Route path="/test-vintage" element={<AnimatedPage><TestVantagePage /></AnimatedPage>} />
           <Route path="/admin" element={<AnimatedPage><AdminProtectedRoute><AdminDashboardPage onLogout={onLogout} /></AdminProtectedRoute></AnimatedPage>} />
           <Route path="/admin/users" element={<AnimatedPage><AdminProtectedRoute><AdminUsersPage onLogout={onLogout} /></AdminProtectedRoute></AnimatedPage>} />
           <Route path="/admin/jobs" element={<AnimatedPage><AdminProtectedRoute><AdminJobsPage onLogout={onLogout} /></AdminProtectedRoute></AnimatedPage>} />

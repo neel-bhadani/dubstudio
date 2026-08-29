@@ -39,7 +39,7 @@ export const AppShell = ({ children, onLogout }) => {
       )}
       <main style={{
         flex: 1, padding: isMobile ? '16px 16px 16px 56px' : '24px',
-        maxWidth: 1200, width: '100%', margin: '0 auto',
+        width: '100%', overflow: 'hidden',
       }}>
         {children}
       </main>

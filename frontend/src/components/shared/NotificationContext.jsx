@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { getSocket } from '../../services/socketService';
 import { notificationService } from '../../services/notificationService';
+import NotificationModal from './NotificationModal';
 
 const NotificationContext = createContext(null);
 
@@ -14,9 +15,11 @@ export function NotificationProvider({ children }) {
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(true);
     const [loading, setLoading] = useState(false);
+    const [activeNotification, setActiveNotification] = useState(null);
     const pollRef = useRef(null);
 
     const refreshUnreadCount = useCallback(async () => {
+        if (!localStorage.getItem('token')) return;
         try {
             const { count } = await notificationService.getUnreadCount();
             setUnreadCount(count);
@@ -24,6 +27,7 @@ export function NotificationProvider({ children }) {
     }, []);
 
     const fetchNotifications = useCallback(async ({ page: p = 1, append = false } = {}) => {
+        if (!localStorage.getItem('token')) return;
         setLoading(true);
         try {
             const data = await notificationService.getNotifications({ page: p, limit: 15 });
@@ -42,9 +46,7 @@ export function NotificationProvider({ children }) {
 
     const markAsRead = useCallback(async (id) => {
         await notificationService.markAsRead(id);
-        setNotifications(prev =>
-            prev.map(n => n._id === id ? { ...n, read: true, readAt: new Date().toISOString() } : n)
-        );
+        setNotifications(prev => prev.filter(n => n._id !== id));
         setUnreadCount(prev => Math.max(0, prev - 1));
     }, []);
 
@@ -54,6 +56,14 @@ export function NotificationProvider({ children }) {
         setUnreadCount(0);
     }, []);
 
+    const dismissNotification = useCallback(() => {
+        setActiveNotification(null);
+    }, []);
+
+    const markActiveAsRead = useCallback((notification) => {
+        if (notification?._id) markAsRead(notification._id);
+    }, [markAsRead]);
+
     useEffect(() => {
         refreshUnreadCount();
         pollRef.current = setInterval(refreshUnreadCount, 30000);
@@ -61,13 +71,14 @@ export function NotificationProvider({ children }) {
     }, [refreshUnreadCount]);
 
     useEffect(() => {
+        if (!localStorage.getItem('token')) return;
         const socket = getSocket();
         if (!socket) return;
 
-        socket.emit('join-notifications');
-
-        const handleNewNotification = () => {
+        const handleNewNotification = (notification) => {
             refreshUnreadCount();
+            setNotifications(prev => [notification, ...prev]);
+            setActiveNotification(notification);
         };
 
         socket.on('new-notification', handleNewNotification);
@@ -91,6 +102,11 @@ export function NotificationProvider({ children }) {
     return (
         <NotificationContext.Provider value={value}>
             {children}
+            <NotificationModal
+                notification={activeNotification}
+                onDismiss={dismissNotification}
+                onMarkRead={markActiveAsRead}
+            />
         </NotificationContext.Provider>
     );
 }

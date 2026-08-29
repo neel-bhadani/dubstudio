@@ -3,6 +3,7 @@ import { useTheme } from '../../components/shared/ThemeContext';
 import { AdminShell } from '../../components/layout/AdminShell';
 import { adminService } from '../../services/adminService';
 import { useIsMobile } from '../../hooks/useMediaQuery';
+import { useToast } from '../../components/shared/Toast';
 
 const formatTimeAgo = (dateStr) => {
   if (!dateStr) return '—';
@@ -19,8 +20,10 @@ const formatTimeAgo = (dateStr) => {
 const AdminDashboardPage = ({ onLogout }) => {
   const { colors } = useTheme();
   const isMobile = useIsMobile();
+  const { showToast } = useToast();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [clearingModelCache, setClearingModelCache] = useState(false);
 
   useEffect(() => {
     adminService.getStats()
@@ -28,6 +31,18 @@ const AdminDashboardPage = ({ onLogout }) => {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  const handleClearModelCache = async () => {
+    setClearingModelCache(true);
+    try {
+      const result = await adminService.clearModelCache();
+      showToast(result.message || 'Model cache cleared successfully', 'success');
+    } catch (err) {
+      showToast('Failed to clear model cache: ' + err.message, 'error');
+    } finally {
+      setClearingModelCache(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -90,6 +105,37 @@ const AdminDashboardPage = ({ onLogout }) => {
               </div>
             </div>
           ))}
+        </div>
+
+        {/* Model Cache Management */}
+        <div style={{ background: colors.surface, border: `1px solid ${colors.divider}`, borderRadius: 8, padding: isMobile ? 16 : 20, marginBottom: 24 }}>
+          <div style={{ display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', justifyContent: 'space-between', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 12 : 0 }}>
+            <div style={{ flex: 1 }}>
+              <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 500, fontSize: 14, margin: '0 0 4px', color: colors.text }}>Model Cache Management</h3>
+              <p style={{ fontSize: 12, color: colors.textDim, margin: 0, lineHeight: 1.5 }}>
+                Clear downloaded ML model weights from speech and translation services. Models will be re-downloaded on next use.
+              </p>
+            </div>
+            <button
+              onClick={handleClearModelCache}
+              disabled={clearingModelCache}
+              style={{
+                padding: '10px 20px', borderRadius: 8,
+                background: clearingModelCache ? 'rgba(255,77,77,0.15)' : 'rgba(255,77,77,0.08)',
+                color: clearingModelCache ? 'rgba(255,77,77,0.5)' : '#FF4D4D',
+                border: '1px solid rgba(255,77,77,0.2)',
+                cursor: clearingModelCache ? 'wait' : 'pointer',
+                fontFamily: "'Space Grotesk', sans-serif",
+                fontSize: '0.8125rem', fontWeight: 500,
+                transition: 'all 0.2s',
+                whiteSpace: 'nowrap',
+              }}
+              onMouseEnter={(e) => { if (!clearingModelCache) e.currentTarget.style.borderColor = '#FF4D4D'; }}
+              onMouseLeave={(e) => { if (!clearingModelCache) e.currentTarget.style.borderColor = 'rgba(255,77,77,0.2)'; }}
+            >
+              {clearingModelCache ? 'Clearing...' : 'Clear Model Cache'}
+            </button>
+          </div>
         </div>
 
         {/* Job status breakdown */}

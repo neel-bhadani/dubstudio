@@ -18,9 +18,12 @@ export function useActiveNav() {
   if (pathname.startsWith('/admin')) {
     return 'admin';
   }
+  if (pathname.startsWith('/job/')) {
+    return 'jobs';
+  }
 
   const match = ALL_NAV_LINKS.find(
     (l) => pathname.startsWith(l.path) && l.path !== ROUTES.DASHBOARD
   );
-  return match?.id || 'dashboard';
+  return match?.id || null;
 }

@@ -33,16 +33,7 @@ const AdminJobsPage = ({ onLogout }) => {
 
   useEffect(() => { fetchJobs(); }, [fetchJobs]);
 
-  const handleDelete = async (jobId, title) => {
-    if (!confirm(`Delete job "${title}"? This cannot be undone.`)) return;
-    try {
-      await adminService.deleteJob(jobId);
-      showToast('Job deleted', 'success');
-      fetchJobs();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  };
+
 
   const statusColors = {
     complete: colors.accent,
@@ -84,7 +75,7 @@ const AdminJobsPage = ({ onLogout }) => {
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 700 }}>
                 <thead>
                   <tr>
-                    {['Title', 'User', 'Language', 'Status', 'Created', 'Actions'].map((h) => (
+                    {['Title', 'User', 'Language', 'Status', 'Created'].map((h) => (
                       <th key={h} style={{ textAlign: 'left', fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '0.08em', color: colors.textDim, padding: '12px 18px', borderBottom: `1px solid ${colors.divider}`, fontWeight: 500, fontFamily: "'JetBrains Mono', monospace" }}>{h}</th>
                     ))}
                   </tr>
@@ -112,11 +103,7 @@ const AdminJobsPage = ({ onLogout }) => {
                       <td style={{ padding: '12px 18px', borderBottom: i < jobs.length - 1 ? `1px solid ${colors.divider}` : 'none', fontSize: 11, color: colors.textDim, fontFamily: "'JetBrains Mono', monospace" }}>
                         {j.createdAt ? new Date(j.createdAt).toLocaleDateString() : '—'}
                       </td>
-                      <td style={{ padding: '12px 18px', borderBottom: i < jobs.length - 1 ? `1px solid ${colors.divider}` : 'none' }}>
-                        <button onClick={() => handleDelete(j._id, j.title)} style={{ fontSize: 10.5, padding: '5px 10px', borderRadius: 5, border: `1px solid ${colors.error}`, background: 'transparent', color: colors.error, cursor: 'pointer', fontFamily: "'JetBrains Mono', monospace" }}>
-                          Delete
-                        </button>
-                      </td>
+
                     </tr>
                   ))}
                 </tbody>
