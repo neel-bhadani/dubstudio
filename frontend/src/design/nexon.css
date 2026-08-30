@@ -1,0 +1,100 @@
+/* NexonDub design system.
+ *
+ * Plus Jakarta Sans carries the interface; JetBrains Mono carries anything a
+ * machine produced — timecodes, job ids, stage names, byte counts. The split
+ * is the point: you can tell at a glance what was written for you and what was
+ * measured.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tailwind's preflight is disabled (see tailwind.config.js) so it cannot
+ * restyle the ~20 pages still built on inline styles. Everything below is the
+ * reset those pages would otherwise have inherited, scoped to `.nexon` so it
+ * applies only inside this shell. */
+.nexon,
+.nexon *,
+.nexon *::before,
+.nexon *::after {
+  box-sizing: border-box;
+}
+
+.nexon {
+  background: theme('colors.obsidian');
+  color: theme('colors.ink.DEFAULT');
+  font-family: theme('fontFamily.sans');
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+.nexon h1,
+.nexon h2,
+.nexon h3,
+.nexon h4,
+.nexon p,
+.nexon figure {
+  margin: 0;
+}
+
+.nexon button,
+.nexon input,
+.nexon select,
+.nexon textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  margin: 0;
+}
+
+.nexon button:not(:disabled) {
+  cursor: pointer;
+}
+
+.nexon img,
+.nexon canvas,
+.nexon svg {
+  display: block;
+  max-width: 100%;
+}
+
+.nexon ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nexon a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* One focus treatment everywhere. Keyboard users get a visible ring; mouse
+ * users don't get a ring they didn't ask for. */
+.nexon :focus-visible {
+  outline: 2px solid theme('colors.brand.violet');
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* The glass surface: #161F30 at 60% over the obsidian ground, lifted by a
+ * hairline and a blur. Declared once so every card is the same material. */
+@layer components {
+  .glass-surface {
+    @apply border border-hairline bg-glass/60 backdrop-blur-xl;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexon *,
+  .nexon *::before,
+  .nexon *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
