@@ -7,6 +7,7 @@
 package routes
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -27,8 +28,9 @@ type Config struct {
 	// WebSocket is mounted at /ws when present. It is nil in tests that don't
 	// exercise realtime.
 	WebSocket http.Handler
-	// Health reports liveness detail; nil yields a plain OK.
-	Health func() map[string]any
+	// Health reports liveness detail; nil yields a plain OK. It takes the
+	// request's context because answering now involves a query.
+	Health func(context.Context) map[string]any
 }
 
 // New builds the router.
@@ -90,6 +92,9 @@ func New(cfg Config) http.Handler {
 			auth.Route("/jobs", c.Jobs.Routes)
 			// The client calls this path for the same resource.
 			auth.Route("/episodes", c.Jobs.Routes)
+			// The audio module's own door onto the same jobs: upload one
+			// MP3 for several languages, poll, download.
+			auth.Route("/dub", c.Dub.Routes)
 			auth.Route("/billing", c.Billing.Routes)
 			auth.Route("/voices", c.Voices.Routes)
 			auth.Route("/languages", c.Languages.Routes)
@@ -114,14 +119,14 @@ func New(cfg Config) http.Handler {
 	return r
 }
 
-func health(detail func() map[string]any) http.HandlerFunc {
-	return func(w http.ResponseWriter, _ *http.Request) {
+func health(detail func(context.Context) map[string]any) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
 		body := map[string]any{
 			"status":  "OK",
 			"message": "DubStudio API is running.",
 		}
 		if detail != nil {
-			for k, v := range detail() {
+			for k, v := range detail(r.Context()) {
 				body[k] = v
 			}
 		}

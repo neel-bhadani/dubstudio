@@ -104,5 +104,8 @@ def run(transcript: dict, target: str, workdir: Path) -> dict:
         "target": target,
         "source_language": transcript["language"],
         "translated": True,
+        # Carried through from stage 2 rather than re-derived downstream, so
+        # the file stage 4 reads says plainly who is in the recording.
+        "speakers": sorted({s.get("speaker") or "SPEAKER_00" for s in segments}),
         "segments": _budget(segments),
     }

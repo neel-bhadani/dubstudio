@@ -41,6 +41,13 @@ func (m *Mongo) EnsureIndexes(ctx context.Context) error {
 		{m.Chats(), mongo.IndexModel{Keys: bson.D{{Key: "participants", Value: 1}}}},
 		{m.Chats(), mongo.IndexModel{Keys: bson.D{{Key: "lastMessageAt", Value: -1}}}},
 		{m.Messages(), mongo.IndexModel{Keys: bson.D{{Key: "chatId", Value: 1}, {Key: "createdAt", Value: -1}}}},
+		// Presence records are read sorted by recency, and a worker that
+		// never comes back should not sit in the collection forever — an
+		// hour is far past the point where it counts as online.
+		{m.Workers(), mongo.IndexModel{
+			Keys:    bson.D{{Key: "lastSeenAt", Value: -1}},
+			Options: options.Index().SetExpireAfterSeconds(3600),
+		}},
 	}
 
 	for _, s := range specs {

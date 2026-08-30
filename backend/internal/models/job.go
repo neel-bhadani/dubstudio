@@ -34,6 +34,10 @@ type StageState struct {
 	Error       string     `bson:"error,omitempty" json:"error,omitempty"`
 	CompletedAt *time.Time `bson:"completedAt,omitempty" json:"completedAt,omitempty"`
 	Seconds     float64    `bson:"seconds,omitempty" json:"seconds,omitempty"`
+	// Metrics is whatever the stage measured about its own output — synthesis
+	// reports how many lines it placed and how many overran their slot. Written
+	// only by the worker; the API reads it and never sets it.
+	Metrics map[string]any `bson:"metrics,omitempty" json:"metrics,omitempty"`
 }
 
 type Clip struct {
@@ -79,6 +83,16 @@ type Job struct {
 	// CreditCharged guards the refund path: a credit is consumed at enqueue
 	// and returned at most once if the job fails for a non-user reason.
 	CreditCharged bool `bson:"creditCharged" json:"creditCharged"`
+
+	// Notified records that the owner has been told this job finished. The
+	// worker writes the outcome straight to Mongo and never calls the API, so
+	// nothing would otherwise tell the person who is waiting.
+	Notified bool `bson:"notified,omitempty" json:"notified,omitempty"`
+
+	// ArtifactsPruned records that the intermediates have been reclaimed. The
+	// delivered file and the original upload are still there; the stems, the
+	// per-line clips and the uncompressed mix are not.
+	ArtifactsPruned bool `bson:"artifactsPruned,omitempty" json:"artifactsPruned,omitempty"`
 
 	Transcript bson.M `bson:"transcript,omitempty" json:"transcript,omitempty"`
 	Clips      []Clip `bson:"clips,omitempty" json:"clips,omitempty"`

@@ -11,6 +11,18 @@ export const NAV_ITEMS = [
                 icon: 'M12 5v14M5 12h14',
                 path: ROUTES.UPLOAD,
             },
+            {
+                id: 'audio-dub',
+                label: 'Audio dub',
+                icon: 'M9 18V5l12-2v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+                path: ROUTES.AUDIO_DUB,
+            },
+            {
+                id: 'video-dub',
+                label: 'Video dub',
+                icon: 'M23 7l-7 5 7 5V7z M14 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z',
+                path: ROUTES.VIDEO_DUB,
+            },
         ],
     },
     {

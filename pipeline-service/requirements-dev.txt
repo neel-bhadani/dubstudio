@@ -1,0 +1,9 @@
+# Test-only dependencies. The runtime ones are in requirements.txt; everything
+# the suite touches beyond pytest (numpy, soundfile, pymongo) is already there.
+#
+#   pip install -r requirements.txt -r requirements-dev.txt
+#   pytest
+#
+# The queue tests need a MongoDB and skip without one:
+#   MONGO_TEST_URI=mongodb://localhost:27017 pytest
+pytest>=8.0

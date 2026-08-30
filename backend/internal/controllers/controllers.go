@@ -31,6 +31,7 @@ const screenshotBodyLimit = 8 << 20 // 8 MiB
 type Set struct {
 	Auth          *AuthController
 	Jobs          *JobController
+	Dub           *DubController
 	Billing       *BillingController
 	Chat          *ChatController
 	Voices        *VoiceController
@@ -43,6 +44,7 @@ func NewSet(s *services.Set) *Set {
 	return &Set{
 		Auth:          &AuthController{auth: s.Auth, jobs: s.Jobs, billing: s.Billing, notifications: s.Notifications},
 		Jobs:          &JobController{jobs: s.Jobs},
+		Dub:           &DubController{jobs: s.Jobs},
 		Billing:       &BillingController{billing: s.Billing},
 		Chat:          &ChatController{chat: s.Chat},
 		Voices:        &VoiceController{voices: s.Voices},

@@ -31,13 +31,15 @@ var AllowedUploadExt = map[string]bool{
 }
 
 type JobService struct {
-	repos *repositories.Set
-	quota *QuotaService
-	store *storage.Store
+	repos         *repositories.Set
+	quota         *QuotaService
+	store         *storage.Store
+	notifications *NotificationService
 }
 
-func NewJobService(r *repositories.Set, q *QuotaService, s *storage.Store) *JobService {
-	return &JobService{repos: r, quota: q, store: s}
+func NewJobService(r *repositories.Set, q *QuotaService, s *storage.Store,
+	n *NotificationService) *JobService {
+	return &JobService{repos: r, quota: q, store: s, notifications: n}
 }
 
 // CreateInput is what the controller has after parsing the multipart request.
@@ -300,8 +302,19 @@ func (s *JobService) StageArtifact(
 	if _, err := s.repos.Jobs.Owned(ctx, id, userID); err != nil {
 		return "", wrap(err, "Job not found.")
 	}
+	job, err := s.repos.Jobs.ByID(ctx, id)
+	if err != nil {
+		return "", wrap(err, "Job not found.")
+	}
+
 	path := filepath.Join(s.store.JobDir(id.Hex()), file)
-	if stat, err := os.Stat(path); err != nil || stat.IsDir() {
+	if stat, statErr := os.Stat(path); statErr != nil || stat.IsDir() {
+		// "Not produced yet" is wrong for a job that finished last month and
+		// had its working files reclaimed — the UI polls this and would show
+		// a finished job as perpetually mid-stage.
+		if job.ArtifactsPruned {
+			return "", apierr.NotFound("That working file was cleaned up after the job finished.")
+		}
 		return "", apierr.NotFound("That stage hasn't produced this yet.")
 	}
 	return path, nil
@@ -333,7 +346,13 @@ func (s *JobService) Reap(ctx context.Context) (requeued, failed int64, err erro
 	if err != nil {
 		return requeued, failed, err
 	}
-	return requeued, failed, s.refundFailed(ctx)
+	if err := s.refundFailed(ctx); err != nil {
+		return requeued, failed, err
+	}
+	// Rides along with the sweep that already runs every 30 seconds rather
+	// than adding a second timer against the same collection.
+	_, err = s.NotifyFinished(ctx)
+	return requeued, failed, err
 }
 
 // refundFailed returns credits for jobs that failed and still hold a charge.
@@ -355,6 +374,135 @@ func (s *JobService) refundFailed(ctx context.Context) error {
 		s.quota.Refund(ctx, job.UserID)
 	}
 	return nil
+}
+
+// NotifyBatch bounds one notification sweep.
+const NotifyBatch = 100
+
+// NotifyFinished tells owners about jobs that have finished since the last
+// sweep.
+//
+// This runs on the API side because the worker writes the outcome straight to
+// Mongo and never calls anything — so without this, a job that finished an
+// hour ago is known only to whoever happens to refresh the page.
+func (s *JobService) NotifyFinished(ctx context.Context) (sent int, err error) {
+	if s.notifications == nil {
+		return 0, nil
+	}
+
+	jobs, err := s.repos.Jobs.UnnotifiedFinished(ctx, NotifyBatch)
+	if err != nil {
+		return 0, err
+	}
+
+	for i := range jobs {
+		job := &jobs[i]
+		// Claim first. A lost notification is a smaller problem than telling
+		// someone twice, and this matches how refunds are claimed above.
+		claimed, markErr := s.repos.Jobs.MarkNotified(ctx, job.ID)
+		if markErr != nil || !claimed {
+			continue
+		}
+
+		kind, title, message := notificationFor(job)
+		if err := s.notifications.Push(ctx, job.UserID, kind, title, message,
+			"/job/"+job.ID.Hex()); err != nil {
+			log.Printf("job %s: notification failed: %v", job.ID.Hex(), err)
+			continue
+		}
+		sent++
+	}
+	return sent, nil
+}
+
+// notificationFor words the message from the listener's side: what happened to
+// the thing they uploaded, not what the pipeline did.
+func notificationFor(job *models.Job) (kind, title, message string) {
+	name := job.Title
+	if name == "" {
+		name = "Your dub"
+	}
+	if job.Status == models.JobComplete {
+		return "success", "Your dub is ready",
+			name + " in " + job.Language + " has finished and is ready to play."
+	}
+	reason := job.ErrorMessage
+	if reason == "" {
+		reason = "Something went wrong during processing."
+	}
+	return "error", "Your dub failed", name + " in " + job.Language + " didn't finish. " + reason
+}
+
+// PruneBatch bounds one sweep, so a backlog is worked through over several
+// passes rather than in one long blocking walk of the disk.
+const PruneBatch = 100
+
+// PruneArtifacts reclaims the intermediates of jobs finished longer ago than
+// `retention`. Zero disables it.
+//
+// The delivered dub and the original upload are kept: the point is to stop the
+// stems and per-line clips accumulating forever, not to make a finished job
+// unplayable.
+func (s *JobService) PruneArtifacts(ctx context.Context, retention time.Duration) (pruned int, freed int64, err error) {
+	if retention <= 0 {
+		return 0, 0, nil
+	}
+
+	cutoff := time.Now().UTC().Add(-retention)
+	jobs, err := s.repos.Jobs.PrunableBefore(ctx, cutoff, PruneBatch)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	for i := range jobs {
+		job := &jobs[i]
+		// Files first, flag second. The removal is idempotent, so a crash
+		// between the two costs a repeated no-op sweep — whereas flagging
+		// first would leave the files behind and nothing to notice them.
+		bytes, pruneErr := s.store.PruneJobIntermediates(job.ID.Hex())
+		if pruneErr != nil {
+			log.Printf("job %s: pruning intermediates failed: %v", job.ID.Hex(), pruneErr)
+			continue
+		}
+		marked, markErr := s.repos.Jobs.MarkPruned(ctx, job.ID)
+		if markErr != nil {
+			log.Printf("job %s: marking pruned failed: %v", job.ID.Hex(), markErr)
+			continue
+		}
+		if marked {
+			pruned++
+			freed += bytes
+		}
+	}
+	return pruned, freed, nil
+}
+
+// StartPruner runs the retention sweep until ctx is cancelled.
+func (s *JobService) StartPruner(ctx context.Context, every, retention time.Duration) {
+	if retention <= 0 {
+		log.Printf("artifact retention disabled; intermediates are kept indefinitely")
+		return
+	}
+	ticker := time.NewTicker(every)
+	go func() {
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				pruned, freed, err := s.PruneArtifacts(ctx, retention)
+				if err != nil {
+					log.Printf("artifact pruner: %v", err)
+					continue
+				}
+				if pruned > 0 {
+					log.Printf("artifact pruner: %d job(s), %.1f MB reclaimed",
+						pruned, float64(freed)/(1<<20))
+				}
+			}
+		}
+	}()
 }
 
 // StartReaper runs the recovery sweep until ctx is cancelled.

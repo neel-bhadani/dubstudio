@@ -19,4 +19,7 @@ const (
 	ColNotifications = "notifications"
 	ColChats         = "chats"
 	ColMessages      = "messages"
+	// Written by the worker, read by the API — the only collection where the
+	// Python side is the author.
+	ColWorkers = "workers"
 )

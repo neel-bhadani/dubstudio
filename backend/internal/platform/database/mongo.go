@@ -60,6 +60,7 @@ func (m *Mongo) Languages() *mongo.Collection     { return m.Col(models.ColLangu
 func (m *Mongo) Notifications() *mongo.Collection { return m.Col(models.ColNotifications) }
 func (m *Mongo) Chats() *mongo.Collection         { return m.Col(models.ColChats) }
 func (m *Mongo) Messages() *mongo.Collection      { return m.Col(models.ColMessages) }
+func (m *Mongo) Workers() *mongo.Collection       { return m.Col(models.ColWorkers) }
 
 // DatabaseName pulls the db name out of a mongodb:// URI.
 //

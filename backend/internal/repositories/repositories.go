@@ -39,6 +39,7 @@ type Set struct {
 	Notifications *NotificationRepository
 	Chats         *ChatRepository
 	Messages      *MessageRepository
+	Workers       *WorkerRepository
 }
 
 func NewSet(db *database.Mongo) *Set {
@@ -53,6 +54,7 @@ func NewSet(db *database.Mongo) *Set {
 		Notifications: &NotificationRepository{db: db},
 		Chats:         &ChatRepository{db: db},
 		Messages:      &MessageRepository{db: db},
+		Workers:       &WorkerRepository{db: db},
 	}
 }
 

@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 
@@ -51,6 +52,43 @@ func (s *QuotaService) Claim(ctx context.Context, userID primitive.ObjectID) err
 	default:
 		return apierr.New(http.StatusPaymentRequired, "You've used all the credits in this billing cycle.")
 	}
+}
+
+// CheckAvailable reports whether the user can afford `n` jobs, without
+// claiming anything.
+//
+// It exists for the audio module, which fans one upload out across several
+// languages and charges a credit for each. Claiming them one at a time and
+// running out halfway leaves a batch the user never asked for; this prices the
+// whole request first. The claims themselves are still individual and atomic,
+// so a concurrent request racing this check is caught there, not here.
+func (s *QuotaService) CheckAvailable(ctx context.Context, userID primitive.ObjectID, n int) error {
+	used, limit, err := s.Usage(ctx, userID)
+	switch {
+	case errors.Is(err, ErrNoSubscription):
+		return apierr.New(http.StatusPaymentRequired, "You need an active plan to create a job.")
+	case err != nil:
+		return internalErr("Could not check your plan quota.", err)
+	}
+
+	remaining := limit - used
+	if remaining < n {
+		return apierr.New(http.StatusPaymentRequired, fmt.Sprintf(
+			"You have %s left this cycle, but chose %d languages.",
+			credits(remaining), n))
+	}
+	return nil
+}
+
+// credits renders a count the way the message needs to read.
+func credits(n int) string {
+	if n < 0 {
+		n = 0
+	}
+	if n == 1 {
+		return "1 credit"
+	}
+	return fmt.Sprintf("%d credits", n)
 }
 
 // Refund returns a credit after a failure that isn't the user's fault — a

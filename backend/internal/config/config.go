@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -22,6 +23,12 @@ type Config struct {
 	// see the same tree at the same path, or the worker claims jobs whose
 	// files it cannot find.
 	DataRoot string
+
+	// ArtifactRetention is how long a finished job keeps its intermediates —
+	// the separated stems, the per-line clips, the uncompressed mix. They are
+	// by far the largest thing on disk and nothing reads them after the job
+	// completes. Zero disables the sweep entirely.
+	ArtifactRetention time.Duration
 
 	SMTPHost string
 	SMTPPort int
@@ -41,6 +48,8 @@ func Load() (*Config, error) {
 		JWTSecret: os.Getenv("JWT_SECRET"),
 		ClientURL: env("CLIENT_URL", "http://localhost:3000"),
 		DataRoot:  env("DATA_ROOT", "data"),
+
+		ArtifactRetention: envDuration("ARTIFACT_RETENTION", 7*24*time.Hour),
 
 		SMTPHost: os.Getenv("SMTP_HOST"),
 		SMTPPort: envInt("SMTP_PORT", 587),
@@ -77,6 +86,21 @@ func env(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// envDuration reads a Go duration string ("168h", "30m"). An explicit "0"
+// disables whatever it controls, which is why the empty check comes first —
+// unset means "use the default", not "off".
+func envDuration(key string, fallback time.Duration) time.Duration {
+	raw := os.Getenv(key)
+	if raw == "" {
+		return fallback
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return fallback
+	}
+	return d
 }
 
 func envInt(key string, fallback int) int {

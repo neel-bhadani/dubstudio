@@ -35,6 +35,7 @@ type Set struct {
 	Languages     *LanguageService
 	Notifications *NotificationService
 	Admin         *AdminService
+	Workers       *WorkerService
 }
 
 // Deps is what the composition root supplies.
@@ -52,7 +53,7 @@ func NewSet(d Deps) *Set {
 
 	return &Set{
 		Auth:          NewAuthService(d.Repos, d.Mail, d.JWTSecret),
-		Jobs:          NewJobService(d.Repos, quota, d.Store),
+		Jobs:          NewJobService(d.Repos, quota, d.Store, notifications),
 		Quota:         quota,
 		Billing:       NewBillingService(d.Repos),
 		Chat:          NewChatService(d.Repos, d.Store, notifications, d.Hub),
@@ -60,6 +61,7 @@ func NewSet(d Deps) *Set {
 		Languages:     NewLanguageService(d.Repos),
 		Notifications: notifications,
 		Admin:         NewAdminService(d.Repos, d.Store),
+		Workers:       NewWorkerService(d.Repos),
 	}
 }
 

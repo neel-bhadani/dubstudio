@@ -23,6 +23,11 @@ import (
 // long enough that it isn't a constant write load.
 const ReaperInterval = 30 * time.Second
 
+// PruneInterval is how often finished jobs give up their working files. Hourly
+// is far more often than a 7-day retention needs, and cheap when it finds
+// nothing.
+const PruneInterval = time.Hour
+
 // App is the assembled server: a handler plus the resources it owns.
 type App struct {
 	Handler  http.Handler
@@ -31,6 +36,10 @@ type App struct {
 	Store    *storage.Store
 	DB       *database.Mongo
 	Hub      *ws.Hub
+
+	// retention is carried so StartBackground can start the sweep without
+	// being handed the whole config again.
+	retention time.Duration
 }
 
 // New wires everything from configuration outward: database, artifact store,
@@ -70,15 +79,25 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 		JWTSecret:   cfg.JWTSecret,
 		ClientURL:   cfg.ClientURL,
 		WebSocket:   ws.NewHandler(hub, cfg.JWTSecret, cfg.ClientURL, ws.MongoMembership(repos.Chats)),
-		Health: func() map[string]any {
+		Health: func(ctx context.Context) map[string]any {
 			clients, rooms := hub.Stats()
-			return map[string]any{"wsClients": clients, "wsRooms": rooms}
+			body := map[string]any{"wsClients": clients, "wsRooms": rooms}
+			// Whether anything is processing is the one piece of health that
+			// isn't about this process. A job queued with no worker running
+			// is the failure this reports.
+			if presence, err := svc.Workers.Report(ctx); err == nil {
+				body["workers"] = presence
+			} else {
+				body["workers"] = map[string]any{"unavailable": true}
+			}
+			return body
 		},
 	})
 
 	return &App{
 		Handler: handler, Services: svc, Repos: repos,
 		Store: store, DB: db, Hub: hub,
+		retention: cfg.ArtifactRetention,
 	}, nil
 }
 
@@ -86,6 +105,7 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 // test can build the app without a timer running against its database.
 func (a *App) StartBackground(ctx context.Context) {
 	a.Services.Jobs.StartReaper(ctx, ReaperInterval)
+	a.Services.Jobs.StartPruner(ctx, PruneInterval, a.retention)
 }
 
 // Close releases the database connection and drops every socket.

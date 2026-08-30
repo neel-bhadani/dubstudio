@@ -4,6 +4,7 @@
 package storage
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -75,6 +76,70 @@ func (s *Store) SaveJobSource(jobID, ext string, src io.Reader) (path string, wr
 		return "", 0, fmt.Errorf("write source file: %w", err)
 	}
 	return path, written, nil
+}
+
+// The intermediates a finished job no longer needs. Everything here is
+// reproducible from the original upload, and together they dwarf what is kept:
+// the separated stems and the per-line clips are the bulk of a job's
+// footprint, while the delivered file is a few megabytes.
+//
+// Deliberately not listed: the original upload, the delivered dub, and the
+// transcript and translation JSON — all of which the UI still serves.
+var jobIntermediates = []string{
+	"source.wav", "vocals.wav", "background.wav", "dubbed_vocals.wav", "mixed.wav",
+}
+
+var jobIntermediateDirs = []string{"separated", "clips"}
+
+// PruneJobIntermediates removes a finished job's working files and reports how
+// many bytes that freed.
+//
+// Idempotent: running it twice removes nothing the second time and is not an
+// error, which is what makes it safe to retry after a crash mid-sweep.
+func (s *Store) PruneJobIntermediates(jobID string) (freed int64, err error) {
+	dir := s.JobDir(jobID)
+
+	for _, name := range jobIntermediates {
+		path := filepath.Join(dir, name)
+		info, statErr := os.Stat(path)
+		if statErr != nil || info.IsDir() {
+			continue
+		}
+		if rmErr := os.Remove(path); rmErr != nil {
+			err = errors.Join(err, fmt.Errorf("remove %s: %w", name, rmErr))
+			continue
+		}
+		freed += info.Size()
+	}
+
+	for _, name := range jobIntermediateDirs {
+		path := filepath.Join(dir, name)
+		// Measured before removal; afterwards there is nothing to walk.
+		size := dirSize(path)
+		if rmErr := os.RemoveAll(path); rmErr != nil {
+			err = errors.Join(err, fmt.Errorf("remove %s: %w", name, rmErr))
+			continue
+		}
+		freed += size
+	}
+
+	return freed, err
+}
+
+// dirSize totals a directory, ignoring anything it cannot read — this only
+// feeds a log line, and a walk error must not fail the removal that follows.
+func dirSize(path string) int64 {
+	var total int64
+	_ = filepath.WalkDir(path, func(_ string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if info, statErr := d.Info(); statErr == nil {
+			total += info.Size()
+		}
+		return nil
+	})
+	return total
 }
 
 // SaveChatMedia stores a chat attachment under a caller-supplied name and

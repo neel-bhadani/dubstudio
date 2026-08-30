@@ -17,7 +17,8 @@ from pathlib import Path
 
 from . import config, models
 from .stages import composite, separate, synthesize, transcribe, translate
-from .store import STAGES, Heartbeat, JobStore
+from .store import (PRESENCE_SECONDS, STAGES, WORKER_BUSY, WORKER_IDLE,
+                    Heartbeat, JobStore)
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +30,10 @@ class Worker:
         self.store = store
         self.running = True
         self.current = None
+        # The stage in flight. The claimed job document is a snapshot from
+        # before any stage started, so its `stage` field cannot say where a
+        # failure happened — this can.
+        self.stage = None
 
     def shutdown(self, *_):
         """Stop after the current stage. The job is released back to the queue
@@ -38,11 +43,22 @@ class Worker:
 
     def loop(self):
         log.info("worker %s ready, polling for jobs", self.store.worker_id)
+        # Announce before the first poll, so a freshly started worker shows as
+        # online immediately rather than after its first interval.
+        self.store.announce(WORKER_IDLE)
+        announced = time.monotonic()
+
         while self.running:
             job = self.store.claim()
             if job is None:
+                if time.monotonic() - announced >= PRESENCE_SECONDS:
+                    self.store.announce(WORKER_IDLE)
+                    announced = time.monotonic()
                 time.sleep(POLL_SECONDS)
                 continue
+
+            self.store.announce(WORKER_BUSY, job["_id"])
+            announced = time.monotonic()
 
             self.current = job["_id"]
             log.info("claimed job %s (attempt %d)", job["_id"], job.get("attempts", 1))
@@ -50,15 +66,19 @@ class Worker:
                 self.run(job)
             except Exception as exc:
                 log.exception("job %s failed", job["_id"])
-                self.store.fail(job["_id"], job.get("stage"), str(exc))
+                self.store.fail(job["_id"], self.stage, str(exc))
             finally:
                 self.current = None
+                self.stage = None
                 # Never carry a model between jobs — the next one may need the
                 # whole budget for a different stage.
                 models.release()
 
         if self.current:
             self.store.release(self.current)
+        # A deliberate stop should read as absent at once, rather than as a
+        # crash that takes a staleness window to notice.
+        self.store.retire()
         log.info("worker stopped")
 
     def run(self, job: dict):
@@ -84,7 +104,7 @@ class Worker:
         ctx: dict = {"workdir": workdir, "source": source, "target": target,
                      "total_duration": total_duration}
 
-        with Heartbeat(self.store, job_id) as hb:
+        with Heartbeat(self.store, job_id, stage=lambda: self.stage) as hb:
             for stage in STAGES:
                 if not self.running:
                     self.store.release(job_id)
@@ -101,11 +121,13 @@ class Worker:
                     continue
 
                 self.store.start_stage(job_id, stage)
+                self.stage = stage
                 started = time.monotonic()
-                artifact = self._run_stage(stage, ctx)
+                artifact, metrics = self._run_stage(stage, ctx)
                 elapsed = time.monotonic() - started
 
-                self.store.finish_stage(job_id, stage, artifact, elapsed)
+                self.store.finish_stage(job_id, stage, artifact, elapsed, metrics)
+                self.stage = None
                 log.info("job %s finished %s in %.1fs", job_id, stage, elapsed)
 
         self.store.complete(job_id, Path(ctx["output"]), total_duration)
@@ -113,34 +135,43 @@ class Worker:
 
     # -- stage dispatch --------------------------------------------------
 
-    def _run_stage(self, stage: str, ctx: dict) -> str | None:
+    def _run_stage(self, stage: str, ctx: dict) -> tuple[str | None, dict | None]:
+        """Run one stage, returning its artifact and anything it measured
+        about its own output. Only synthesis has something to report so far."""
         workdir = ctx["workdir"]
 
         if stage == "separate":
             audio = separate.extract_audio(ctx["source"], workdir / "source.wav")
             stems = separate.run(audio, workdir)
             ctx["stems"] = stems
-            return stems["vocals"]
+            return stems["vocals"], None
 
         if stage == "transcribe":
             result = transcribe.run(Path(ctx["stems"]["vocals"]), workdir)
             _write_json(workdir / "transcript.json", result)
             ctx["transcript"] = result
             models.release("whisper")
-            return str(workdir / "transcript.json")
+            return str(workdir / "transcript.json"), {
+                "segments": len(result["segments"]),
+                "speakers": len(result["speakers"]),
+            }
 
         if stage == "translate":
             result = translate.run(ctx["transcript"], ctx["target"], workdir)
             _write_json(workdir / "translation.json", result)
             ctx["translation"] = result
             models.release("nllb")
-            return str(workdir / "translation.json")
+            return str(workdir / "translation.json"), None
 
         if stage == "synthesize":
             result = synthesize.run(ctx["translation"], workdir, ctx["total_duration"])
             ctx["synth"] = result
             models.release()
-            return result["vocals"]
+            return result["vocals"], {
+                "segmentsPlaced": result["segments_placed"],
+                "overruns": result["overruns"],
+                "voices": len(set(result["voices"].values())),
+            }
 
         if stage == "composite":
             result = composite.run(
@@ -150,7 +181,7 @@ class Worker:
                 workdir,
             )
             ctx["output"] = result["output"]
-            return result["output"]
+            return result["output"], {"kind": result["kind"]}
 
         raise RuntimeError(f"unknown stage {stage!r}")
 

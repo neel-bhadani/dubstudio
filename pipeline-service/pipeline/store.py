@@ -35,6 +35,21 @@ HEARTBEAT_SECONDS = 30
 
 MAX_ATTEMPTS = 3
 
+# Worker presence. The API reads these to answer "is anything processing?" —
+# without it, a stack running with no worker accepts uploads, charges credits
+# and leaves every job queued forever with nothing to say so.
+#
+# Status values and the collection name are shared with the Go side; see
+# models.WorkerIdle / WorkerBusy and models.ColWorkers.
+WORKERS = "workers"
+WORKER_IDLE = "idle"
+WORKER_BUSY = "busy"
+
+# How often presence is written while idle. Must divide well into the API's
+# WorkerStaleAfter so a single slow write is not read as a crash —
+# scripts/check_contract.py enforces the margin.
+PRESENCE_SECONDS = 15
+
 
 def _now() -> datetime:
     # Mongo stores naive UTC; mixing tz-aware and naive datetimes in a query
@@ -50,6 +65,7 @@ class JobStore:
             raise ValueError("MONGO_URI must include a database name")
         self.db = self.client[db_name]
         self.jobs = self.db["episodes"]
+        self.workers = self.db[WORKERS]
         self.worker_id = worker_id or f"{socket.gethostname()}:{os.getpid()}"
 
     def ping(self):
@@ -63,6 +79,39 @@ class JobStore:
              ("priority", DESCENDING), ("createdAt", ASCENDING)],
             name="queue_claim",
         )
+
+    # -- presence --------------------------------------------------------
+
+    def announce(self, status: str, job_id=None, stage: str | None = None):
+        """Record that this worker is alive, and what it is doing.
+
+        Keyed on the worker's own id, so a restarted worker replaces its
+        record rather than leaving a ghost beside the new one. The API decides
+        what counts as recent; this only writes the timestamp.
+        """
+        now = _now()
+        self.workers.update_one(
+            {"_id": self.worker_id},
+            {
+                "$set": {
+                    "status": status,
+                    "jobId": str(job_id) if job_id else "",
+                    "stage": stage or "",
+                    "lastSeenAt": now,
+                },
+                "$setOnInsert": {"startedAt": now},
+            },
+            upsert=True,
+        )
+
+    def retire(self):
+        """Drop this worker's presence on a clean shutdown, so a deliberate
+        stop reads as absent immediately rather than as a crash that takes a
+        lease to expire."""
+        try:
+            self.workers.delete_one({"_id": self.worker_id})
+        except Exception as exc:  # shutting down anyway; never mask the exit
+            log.warning("could not retire worker record: %s", exc)
 
     # -- claiming --------------------------------------------------------
 
@@ -123,19 +172,30 @@ class JobStore:
             }},
         )
 
-    def finish_stage(self, job_id, stage: str, artifact: str | None, seconds: float):
+    def finish_stage(self, job_id, stage: str, artifact: str | None, seconds: float,
+                     metrics: dict[str, Any] | None = None):
         """Checkpoint a completed stage so a retry resumes instead of
-        restarting an hour of separation."""
+        restarting an hour of separation.
+
+        `metrics` is whatever the stage learned about its own output — how many
+        lines it placed, how many overran. It used to be logged and dropped,
+        which meant a rushed dub and a clean one were indistinguishable
+        afterwards from anything but listening to them.
+        """
         now = _now()
+        state: dict[str, Any] = {
+            "status": COMPLETE,
+            "artifact": artifact or "",
+            "completedAt": now,
+            "seconds": round(seconds, 2),
+        }
+        if metrics:
+            state["metrics"] = metrics
+
         self.jobs.update_one(
             {"_id": job_id},
             {"$set": {
-                f"stages.{stage}": {
-                    "status": COMPLETE,
-                    "artifact": artifact or "",
-                    "completedAt": now,
-                    "seconds": round(seconds, 2),
-                },
+                f"stages.{stage}": state,
                 "progress": round((STAGES.index(stage) + 1) / len(STAGES), 2),
                 "updatedAt": now,
             }},
@@ -203,11 +263,18 @@ class JobStore:
 class Heartbeat:
     """Renews a job's lease on a background thread for as long as the stage
     runs. Demucs can hold the CPU for many minutes without yielding, so the
-    renewal cannot live on the main thread."""
+    renewal cannot live on the main thread.
 
-    def __init__(self, store: JobStore, job_id):
+    It carries worker presence too, for the same reason: the main loop is
+    inside a stage for minutes at a time and cannot announce anything, so a
+    busy worker would otherwise look dead exactly when it is working hardest.
+    """
+
+    def __init__(self, store: JobStore, job_id, stage=None):
         self.store = store
         self.job_id = job_id
+        # A callable, not a string: the stage changes while this thread runs.
+        self.stage = stage
         self._stop = False
         self._thread = None
         self.lost = False
@@ -223,6 +290,10 @@ class Heartbeat:
                     log.warning("lost lease on job %s", self.job_id)
                     self.lost = True
                     return
+                self.store.announce(
+                    WORKER_BUSY, self.job_id,
+                    self.stage() if self.stage else None,
+                )
                 for _ in range(HEARTBEAT_SECONDS):
                     if self._stop:
                         return

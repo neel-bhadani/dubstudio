@@ -47,6 +47,8 @@ services:
       # The single allowed CORS origin, so it must match where the browser
       # actually loads the app from.
       CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+      # How long finished jobs keep their working files. 0 keeps everything.
+      ARTIFACT_RETENTION: ${ARTIFACT_RETENTION:-168h}
       # Mail degrades to logging verification links and codes when unset.
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -85,6 +87,8 @@ services:
       WHISPER_MODEL: ${WHISPER_MODEL:-small}
       WHISPER_COMPUTE: ${WHISPER_COMPUTE:-int8}
       DEMUCS_SEGMENT: ${DEMUCS_SEGMENT:-7}
+      # What an audio-only job is delivered at; video jobs keep AAC in the MP4.
+      AUDIO_BITRATE: ${AUDIO_BITRATE:-192k}
     volumes:
       - artifacts:/data
       # A bind mount, not a volume, on purpose: ./models already holds ~190MB

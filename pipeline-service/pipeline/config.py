@@ -61,6 +61,10 @@ VIDEO_PRESET = os.getenv("VIDEO_PRESET", "veryfast")
 VIDEO_CRF = os.getenv("VIDEO_CRF", "23")
 # Level the original background bed sits at under the dubbed vocal.
 BACKGROUND_GAIN = float(os.getenv("BACKGROUND_GAIN", "0.8"))
+# An audio-only job ends as an MP3, because that is what the audio module
+# promises its callers. 192k stereo is transparent enough for speech over a
+# music bed and roughly a tenth the size of the WAV it comes from.
+AUDIO_BITRATE = os.getenv("AUDIO_BITRATE", "192k")
 
 
 def ensure_dirs():

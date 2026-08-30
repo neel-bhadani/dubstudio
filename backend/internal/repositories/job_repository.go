@@ -149,6 +149,59 @@ func (r *JobRepository) FailedUnrefunded(ctx context.Context) ([]models.Job, err
 // ClearCharge releases a job's credit hold, and reports whether this call is
 // the one that did it. The refund is only issued when it returns true, which
 // is what stops a restart mid-sweep from refunding twice.
+// PrunableBefore finds finished jobs whose intermediates can be reclaimed.
+//
+// Only complete jobs: a failed one may still be retried, and its checkpoints
+// are worthless without the artifacts they refer to.
+// UnnotifiedFinished finds jobs that have reached a terminal state without
+// their owner being told.
+func (r *JobRepository) UnnotifiedFinished(ctx context.Context, limit int64) ([]models.Job, error) {
+	cur, err := r.db.Jobs().Find(ctx, bson.M{
+		"status":   bson.M{"$in": []string{models.JobComplete, models.JobFailed}},
+		"notified": bson.M{"$ne": true},
+	}, options.Find().SetLimit(limit))
+	if err != nil {
+		return nil, translate("find unnotified jobs", err)
+	}
+	return decodeAll[models.Job](ctx, cur, "find unnotified jobs")
+}
+
+// MarkNotified claims a job for notification, reporting whether it won. Two
+// API instances sweeping at once must not both tell the same person twice.
+func (r *JobRepository) MarkNotified(ctx context.Context, id primitive.ObjectID) (bool, error) {
+	res, err := r.db.Jobs().UpdateOne(ctx,
+		bson.M{"_id": id, "notified": bson.M{"$ne": true}},
+		bson.M{"$set": bson.M{"notified": true, "updatedAt": time.Now().UTC()}})
+	if err != nil {
+		return false, translate("mark job notified", err)
+	}
+	return res.ModifiedCount == 1, nil
+}
+
+func (r *JobRepository) PrunableBefore(ctx context.Context, cutoff time.Time, limit int64) ([]models.Job, error) {
+	cur, err := r.db.Jobs().Find(ctx, bson.M{
+		"status":          models.JobComplete,
+		"finishedAt":      bson.M{"$lt": cutoff},
+		"artifactsPruned": bson.M{"$ne": true},
+	}, options.Find().SetLimit(limit))
+	if err != nil {
+		return nil, translate("find prunable jobs", err)
+	}
+	return decodeAll[models.Job](ctx, cur, "find prunable jobs")
+}
+
+// MarkPruned flags a job whose intermediates have been removed. It reports
+// whether it won the race, so two sweeps cannot both count the same job.
+func (r *JobRepository) MarkPruned(ctx context.Context, id primitive.ObjectID) (bool, error) {
+	res, err := r.db.Jobs().UpdateOne(ctx,
+		bson.M{"_id": id, "artifactsPruned": bson.M{"$ne": true}},
+		bson.M{"$set": bson.M{"artifactsPruned": true, "updatedAt": time.Now().UTC()}})
+	if err != nil {
+		return false, translate("mark job pruned", err)
+	}
+	return res.ModifiedCount == 1, nil
+}
+
 func (r *JobRepository) ClearCharge(ctx context.Context, id primitive.ObjectID) (bool, error) {
 	res, err := r.db.Jobs().UpdateOne(ctx,
 		bson.M{"_id": id, "creditCharged": true},

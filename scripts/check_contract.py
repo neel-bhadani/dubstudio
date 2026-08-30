@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 GO_JOB = ROOT / "backend/internal/models/job.go"
 GO_COLLECTIONS = ROOT / "backend/internal/models/collections.go"
 GO_APP = ROOT / "backend/internal/app/app.go"
+GO_WORKER = ROOT / "backend/internal/models/worker.go"
 PY_STORE = ROOT / "pipeline-service/pipeline/store.py"
 
 
@@ -59,7 +60,9 @@ def main() -> int:
 
     compare(
         "collection",
-        grab(GO_JOB, r'ColJobs\s*=\s*"(\w+)"'),
+        # ColJobs lives in collections.go, not job.go — reading it from the
+        # wrong file aborted this check before it ever reached the rest.
+        grab(GO_COLLECTIONS, r'ColJobs\s*=\s*"(\w+)"'),
         grab(PY_STORE, r'self\.jobs = self\.db\["(\w+)"\]'),
     )
     compare(
@@ -88,6 +91,35 @@ def main() -> int:
     print(f"  {'reaper sweep':<14} go={reaper}s{'':<44} py lease={lease}s{'':<11} {status}")
     if reaper > lease:
         problems.append("reaper interval")
+
+    print()
+    print("worker presence contract")
+
+    compare(
+        "collection",
+        grab(GO_COLLECTIONS, r'ColWorkers\s*=\s*"(\w+)"'),
+        grab(PY_STORE, r'^WORKERS = "(\w+)"', flags=re.M),
+    )
+    go_worker_status = sorted(
+        v for _, v in re.findall(r'\bWorker(Idle|Busy)\s*=\s*"(\w+)"', GO_WORKER.read_text())
+    )
+    py_worker_status = sorted(
+        v for _, v in re.findall(r'^WORKER_(IDLE|BUSY) = "(\w+)"', PY_STORE.read_text(), re.M)
+    )
+    compare("status values", go_worker_status, py_worker_status)
+
+    # The API must not call a working worker dead. The binding interval is the
+    # slower of the two announce paths — the heartbeat thread, which is what
+    # reports presence during a long stage.
+    stale = int(grab(GO_WORKER, r"WorkerStaleAfter = (\d+) \* time\.Second"))
+    idle_beat = int(grab(PY_STORE, r"PRESENCE_SECONDS = (\d+)"))
+    busy_beat = int(grab(PY_STORE, r"HEARTBEAT_SECONDS = (\d+)"))
+    slowest = max(idle_beat, busy_beat)
+    margin = stale / slowest
+    print(f"  {'announce':<14} every {slowest}s against a {stale}s window "
+          f"→ {margin:.1f}x margin {'ok' if margin >= 2 else 'TOO TIGHT'}")
+    if margin < 2:
+        problems.append("presence margin")
 
     print()
     if problems:

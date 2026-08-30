@@ -41,11 +41,18 @@ pipeline caught every stage's exception and still wrote `status: 'complete'`.
 | 1 | separate | Demucs `htdemucs` | `source.*` | `vocals.wav`, `background.wav` |
 | 2 | transcribe | faster-whisper `small` int8 (+ pyannote) | `vocals.wav` | `transcript.json` |
 | 3 | translate | NLLB-200-distilled-600M | `transcript.json` | `translation.json` |
-| 4 | synthesize | Piper | `translation.json` | `dubbed_vocals.wav` |
-| 5 | composite | FFmpeg | dubbed + background | `output.mp4` |
+| 4 | synthesize | Piper, one voice per speaker | `translation.json` | `dubbed_vocals.wav` |
+| 5 | composite | FFmpeg | dubbed + background | `mixed.wav`, then `dubbed.mp4` or `dubbed.mp3` |
 
 Stage 3 did not exist before — the old pipeline transcribed and passed the
 *untranslated* text to voice cloning, so nothing was ever dubbed.
+
+Stage 5 branches on the source. A video keeps its original video stream and
+only has the audio swapped — a stream copy, because re-encoding video on a 15W
+laptop would cost more than every other stage put together. An audio-only
+source is encoded to MP3 at `AUDIO_BITRATE` instead, which is what the audio
+module hands back. Either way `mixed.wav` stays on disk as the lossless
+version of what was delivered.
 
 ## Setup
 
@@ -66,6 +73,31 @@ which is 1-2GB the models don't get.
 
 `DATA_ROOT` and `MONGO_URI` **must match the API's**, or the worker will claim
 jobs whose files it cannot find.
+
+## Tests
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+pytest
+```
+
+Two groups need something the machine may not have, and skip rather than fail
+without it: the composite tests need ffmpeg on PATH, and the queue and resume
+tests need a MongoDB.
+
+```bash
+MONGO_TEST_URI=mongodb://localhost:27017 pytest
+```
+
+A full run reports no skips. What the suite is actually for:
+
+| Area | What would otherwise go unnoticed |
+|---|---|
+| voice map | A checkpoint id or NLLB token that only fails an hour into a job, and drift between `voices.py` and `scripts/seed.js` — which offers a language at upload the worker then refuses |
+| timing | The stretch clamp and the overrun signal disagreeing, or a degenerate slot dividing by zero |
+| composite | The audio branch delivering something other than an MP3, or discarding the lossless mix |
+| queue | The atomic claim letting two workers win, a lapsed lease not returning its job, an exhausted job cycling forever |
+| resume | A restarted worker redoing a stage it had already checkpointed — the claim this design rests on |
 
 ## Configuration
 

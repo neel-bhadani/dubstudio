@@ -2,7 +2,8 @@
 
 Two paths: if the upload was a video we keep the original video stream
 untouched and swap the audio, which is both faster and lossless. If it was
-audio-only we just write the mixed track.
+audio-only we encode the mixed track to MP3, which is what the audio module
+hands back to the browser.
 """
 
 import logging
@@ -58,12 +59,29 @@ def _mix(vocals: Path, background: Path | None, dest: Path) -> Path:
     return dest
 
 
+def _encode_mp3(mixed: Path, dest: Path) -> Path:
+    """Write the delivered MP3. Cheap next to everything upstream of it —
+    encoding a whole episode costs a few seconds against Demucs' hour."""
+    cmd = [
+        "ffmpeg", "-y", "-i", str(mixed),
+        "-c:a", "libmp3lame", "-b:a", config.AUDIO_BITRATE,
+        "-ar", "44100", "-ac", "2",
+        str(dest),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"mp3 encode failed: {proc.stderr[-2000:]}")
+    return dest
+
+
 def run(source: Path, vocals: Path, background: Path | None, workdir: Path) -> dict:
     mixed = _mix(Path(vocals), background, workdir / "mixed.wav")
 
     if not has_video(source):
-        final = workdir / "dubbed.wav"
-        mixed.replace(final)
+        final = _encode_mp3(mixed, workdir / "dubbed.mp3")
+        # mixed.wav stays where it is rather than being renamed away: it is a
+        # stage artifact the UI can fetch, and the lossless version of what
+        # the MP3 beside it was made from.
         return {"output": str(final), "kind": "audio"}
 
     final = workdir / "dubbed.mp4"

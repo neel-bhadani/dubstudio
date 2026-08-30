@@ -20,6 +20,7 @@ import EmailVerifiedPage from './pages/EmailVerifiedPage';
 import VideoPlayerPage from './pages/VideoPlayerPage';
 import DashboardPage from './pages/DashboardPage';
 import NewDubPage from './pages/NewDubPage';
+import AudioDubPage from './pages/AudioDubPage';
 import JobsPage from './pages/JobsPage';
 import JobDetailPage from './pages/JobDetailPage';
 import VoicesPage from './pages/VoicesPage';
@@ -620,6 +621,10 @@ function AppRoutes() {
           <Route path="/job/:id" element={<ProtectedRoute><AnimatedPage><JobDetailPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/watch/:id" element={<ProtectedRoute><AnimatedPage><WatchPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/upload" element={<ProtectedRoute><AnimatedPage><NewDubPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
+          <Route path="/audio-dub" element={<ProtectedRoute><AnimatedPage><AudioDubPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
+          {/* The video module is the upload wizard that has always been here,
+              reachable under the name the two modules are split by. */}
+          <Route path="/video-dub" element={<ProtectedRoute><AnimatedPage><NewDubPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/voices" element={<ProtectedRoute><AnimatedPage><VoicesPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/languages" element={<ProtectedRoute><AnimatedPage><LanguagesPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/clips" element={<ProtectedRoute><AnimatedPage><DashboardPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />

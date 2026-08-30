@@ -55,6 +55,7 @@ func TestRouteTable(t *testing.T) {
 		"GET /api/jobs/{id}/source",
 		"GET /api/jobs/{id}/voice",
 		"GET /api/jobs/{id}/output",
+		"GET /api/jobs/{id}/artifacts/{name}",
 		"POST /api/episodes/",
 		"GET /api/episodes/",
 		"GET /api/episodes/{id}",
@@ -67,6 +68,12 @@ func TestRouteTable(t *testing.T) {
 		"GET /api/episodes/{id}/source",
 		"GET /api/episodes/{id}/voice",
 		"GET /api/episodes/{id}/output",
+		"GET /api/episodes/{id}/artifacts/{name}",
+
+		// audio dubbing — the same jobs, a narrower door
+		"POST /api/dub/audio",
+		"GET /api/dub/status/{id}",
+		"GET /api/dub/download/{id}",
 
 		// billing
 		"GET /api/billing/plans",
