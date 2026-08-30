@@ -19,7 +19,12 @@ venv/
 # --- ML weights --------------------------------------------------------
 # ~190MB of Whisper/pyannote/Piper weights, fetched on first run and shared
 # with the worker container through the ./models bind mount.
-models/
+#
+# Anchored with a leading slash on purpose. Unanchored, `models/` also matches
+# backend/internal/models/ — which silently dropped every new Go source file
+# added there from every commit, and left that directory behind when its
+# parent was deleted.
+/models/
 */model-cache/
 */checkpoints/
 *.pt
@@ -38,3 +43,9 @@ lipsync-sample/
 *.wav
 *.mp4
 vc_log.txt
+
+# --- test fixtures -----------------------------------------------------
+# The clips scripts/smoke_test.sh runs against are committed, despite the
+# media patterns above. Without them a fresh clone cannot run the smoke test
+# at all, which is the one check that proves the stack works end to end.
+!/testdata/**
