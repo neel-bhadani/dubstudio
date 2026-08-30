@@ -1,0 +1,27 @@
+# Line endings, settled once.
+#
+# Every text file is LF in the repository and in the working tree. This is not
+# a style preference: the shell scripts and Dockerfiles here run on Linux, and
+# a CRLF shebang produces "bad interpreter: /usr/bin/env bash^M" — a failure
+# that reads as a missing interpreter rather than a line ending.
+#
+# Without this, editing on Windows and building in WSL rewrote whole files
+# invisibly: 215 of 246 changed files once had diffs containing no changes,
+# which made every review unreadable and hid real work in the noise.
+* text=auto eol=lf
+
+# Media and model weights are bytes, and must never be rewritten.
+*.mp3 binary
+*.mp4 binary
+*.wav binary
+*.m4a binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.onnx binary
+*.pt binary
