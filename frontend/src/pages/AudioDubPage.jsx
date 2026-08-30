@@ -236,6 +236,23 @@ const AudioDubPage = ({ onLogout }) => {
                                 setDragging(false);
                                 chooseFile(e.dataTransfer.files[0]);
                             }}
+                            role="button"
+                            tabIndex={0}
+                            aria-label="Choose an audio file, or drop one here"
+                            onKeyDown={(e) => {
+                                // A div is not focusable or activatable on its
+                                // own, so without this the uploader cannot be
+                                // reached by keyboard at all.
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    fileInputRef.current?.click();
+                                }
+                            }}
+                            onFocus={(e) => {
+                                e.currentTarget.style.outline = `2px solid ${colors.accent}`;
+                                e.currentTarget.style.outlineOffset = '3px';
+                            }}
+                            onBlur={(e) => { e.currentTarget.style.outline = 'none'; }}
                             style={{
                                 border: `1.5px dashed ${dragging ? colors.accent : colors.borderStrong}`,
                                 borderRadius: 8, padding: '48px 20px', textAlign: 'center',

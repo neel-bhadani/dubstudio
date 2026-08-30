@@ -9,7 +9,6 @@ import { NotificationProvider } from './components/shared/NotificationContext';
 import BackgroundLayer from './effects/BackgroundLayer';
 import CustomCursor from './components/ui/CustomCursor';
 import LandingPage from './pages/LandingPage';
-import PipelinePage from './components/pipeline/PipelinePage';
 import SettingsPage from './pages/SettingsPage';
 import BillingPage from './pages/BillingPage';
 import InvoiceDetailPage from './pages/InvoiceDetailPage';
@@ -25,7 +24,6 @@ import JobsPage from './pages/JobsPage';
 import JobDetailPage from './pages/JobDetailPage';
 import VoicesPage from './pages/VoicesPage';
 import LanguagesPage from './pages/LanguagesPage';
-import WatchPage from './pages/WatchPage';
 import { AppShell } from './components/layout/AppShell';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminProtectedRoute from './components/AdminProtectedRoute';
@@ -39,6 +37,7 @@ import AdminVoicesPage from './pages/admin/AdminVoicesPage';
 import AdminLanguagesPage from './pages/admin/AdminLanguagesPage';
 import AdminChatPage from './pages/admin/AdminChatPage';
 import ChatPage from './pages/ChatPage';
+import { STAGE_LABELS } from './constants/pipeline';
 
 const pageVariants = {
   initial: { opacity: 0, y: 20 },
@@ -226,8 +225,6 @@ const PasswordInput = ({ value, onChange, placeholder }) => {
   );
 };
 
-const STAGES = ['Separation', 'Transcription', 'Translation', 'Voice match', 'Synthesis', 'Lip-sync', 'Mux'];
-
 const AuthPage = ({ onLoginSuccess }) => {
   const { colors } = useTheme();
   const { showToast } = useToast();
@@ -347,7 +344,7 @@ const AuthPage = ({ onLoginSuccess }) => {
             color: colors.textDim, marginBottom: 14,
             fontFamily: "'JetBrains Mono', monospace",
           }}>
-            AI dubbing pipeline <span style={{ color: colors.accent }}>/</span> 07 stages
+            AI dubbing pipeline <span style={{ color: colors.accent }}>/</span> 05 stages
           </div>
           <div style={{
             fontFamily: "'Space Grotesk', sans-serif", fontWeight: 500,
@@ -360,14 +357,14 @@ const AuthPage = ({ onLoginSuccess }) => {
             color: colors.textDim, fontSize: 13.5, lineHeight: 1.7,
             maxWidth: '38ch',
           }}>
-            Separation, transcription, translation, voice matching, synthesis, lip-sync, and final mux — run automatically on every upload.
+            Separation, transcription, translation, synthesis, and the final mix — run automatically on every upload.
           </div>
           <div style={{
             display: 'flex', gap: 18, marginTop: 32, fontSize: 10.5,
             color: colors.textDim, letterSpacing: '0.06em', textTransform: 'uppercase',
             flexWrap: 'wrap', fontFamily: "'Space Grotesk', sans-serif",
           }}>
-            {STAGES.map((s) => (
+            {STAGE_LABELS.map((s) => (
               <span key={s} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{
                   width: 5, height: 5, borderRadius: '50%', background: colors.accent,
@@ -619,7 +616,6 @@ function AppRoutes() {
           <Route path="/dashboard" element={<ProtectedRoute><AnimatedPage><DashboardPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/jobs" element={<ProtectedRoute><AnimatedPage><JobsPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/job/:id" element={<ProtectedRoute><AnimatedPage><JobDetailPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
-          <Route path="/watch/:id" element={<ProtectedRoute><AnimatedPage><WatchPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/upload" element={<ProtectedRoute><AnimatedPage><NewDubPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           <Route path="/audio-dub" element={<ProtectedRoute><AnimatedPage><AudioDubPage onLogout={onLogout} /></AnimatedPage></ProtectedRoute>} />
           {/* The video module is the upload wizard that has always been here,

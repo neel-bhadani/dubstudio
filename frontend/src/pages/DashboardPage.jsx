@@ -4,14 +4,13 @@ import { useTheme } from '../components/shared/ThemeContext';
 import { AppShell } from '../components/layout/AppShell';
 import { jobService } from '../services/jobService';
 import { useIsMobile } from '../hooks/useMediaQuery';
+import { PIPELINE_STAGES, pipelineSummary, stagesDone } from '../constants/pipeline';
 
 const formatDuration = (s) => {
   const m = Math.floor(s / 60);
   const sec = Math.floor(s % 60);
   return `${m}:${String(sec).padStart(2, '0')}`;
 };
-
-const STAGE_LABELS = ['Separation', 'Transcription', 'Translation', 'Voice match', 'Synthesis', 'Lip-sync', 'Mux'];
 
 const formatTimeAgo = (dateStr) => {
   if (!dateStr) return '—';
@@ -179,7 +178,7 @@ const DashboardPage = ({ onLogout }) => {
                     const title = ep.title || 'Untitled';
                     const dur = ep.durationSeconds || ep.duration || 0;
                     const status = ep.status || 'queued';
-                    const stage = ep.pipelineStage || ep.stage || ep.currentStage || ((status === 'complete' || status === 'completed') ? 7 : status === 'queued' ? 0 : 3);
+                    const done = stagesDone(ep);
                     const lang = ep.language || ep.targetLanguage || ep.lang || '—';
                     const isLast = idx === filteredJobs.length - 1;
 
@@ -219,16 +218,15 @@ const DashboardPage = ({ onLogout }) => {
                         </td>
                         <td style={{ padding: isMobile ? '12px 14px' : '16px 22px', borderBottom: isLast ? 'none' : `1px solid ${colors.divider}`, fontSize: isMobile ? 12 : 13, verticalAlign: 'middle' }}>
                           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                            {STAGE_LABELS.map((_, i) => {
-                              const segIdx = i + 1;
+                            {PIPELINE_STAGES.map((s, i) => {
                               let bg = colors.borderStrong;
-                              if (status === 'failed' && segIdx === stage) bg = colors.error;
-                              else if (segIdx < stage || status === 'complete' || status === 'completed') bg = colors.accent;
-                              else if (segIdx === stage) bg = colors.warm;
-                              return <span key={i} style={{ width: 14, height: 5, borderRadius: 2, background: bg, display: 'inline-block' }} />;
+                              if (status === 'failed' && s.key === ep.stage) bg = colors.error;
+                              else if (i < done || status === 'complete' || status === 'completed') bg = colors.accent;
+                              else if (s.key === ep.stage) bg = colors.warm;
+                              return <span key={s.key} style={{ width: 14, height: 5, borderRadius: 2, background: bg, display: 'inline-block' }} />;
                             })}
                             <span style={{ fontSize: 10.5, color: colors.textDim, marginLeft: 8, whiteSpace: 'nowrap', fontFamily: "'JetBrains Mono', monospace" }}>
-                              {(status === 'complete' || status === 'completed') ? 'Delivered' : status === 'queued' ? 'Queued' : STAGE_LABELS[stage - 1] || '—'}
+                              {pipelineSummary(ep, status)}
                             </span>
                           </div>
                         </td>

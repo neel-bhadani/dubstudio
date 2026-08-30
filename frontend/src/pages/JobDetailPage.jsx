@@ -140,8 +140,8 @@ const JobDetailPage = ({ onLogout }) => {
   const lang = job.language || job.targetLanguage || job.lang || '—';
   const sourceLang = job.sourceLanguage || 'English';
   const voice = job.voice || job.voiceProfile || 'Auto-match';
-  const lipSync = job.lipSync !== undefined ? (job.lipSync ? 'Enabled' : 'Disabled') : 'Enabled';
-  const bgScore = job.backgroundScore || 'Preserved';
+  // The pipeline always keeps the background bed; only the vocal is replaced.
+  const bgScore = 'Kept';
   const createdAt = job.createdAt;
   const isProcessing = status === 'processing';
   const isCompleted = status === 'complete' || status === 'completed';
@@ -217,7 +217,7 @@ const JobDetailPage = ({ onLogout }) => {
             )}
             {isCompleted && (
               <button
-                onClick={() => navigate(`/watch/${id}`)}
+                onClick={() => navigate(`/job/${id}/play`)}
                 style={{
                   background: colors.warm, color: '#06070A', border: 'none',
                   padding: '10px 18px', borderRadius: 6,
@@ -263,7 +263,7 @@ const JobDetailPage = ({ onLogout }) => {
             <div style={{ background: colors.surface, border: `1px solid ${colors.divider}`, borderRadius: 8, padding: isMobile ? 16 : 24, marginBottom: 20 }}>
               <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 500, fontSize: isMobile ? 13 : 14.5, margin: '0 0 16px', color: colors.text }}>Preview</h3>
               <div
-                onClick={() => isCompleted && navigate(`/watch/${id}`)}
+                onClick={() => isCompleted && navigate(`/job/${id}/play`)}
                 style={{ aspectRatio: '16/9', background: colors.elevated, border: `1px solid ${colors.divider}`, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: isCompleted ? colors.accent : colors.textDim, fontSize: 24, marginBottom: 14, cursor: isCompleted ? 'pointer' : 'default', transition: 'background 0.2s' }}
               >
                 {isCompleted ? '▶ Watch' : '▶'}
@@ -272,8 +272,7 @@ const JobDetailPage = ({ onLogout }) => {
                 ['Source language', sourceLang],
                 ['Target language', lang],
                 ['Voice', voice],
-                ['Lip-sync', lipSync],
-                ['Background score & fx', bgScore],
+                ['Music & effects', bgScore],
               ].map(([label, value], i, arr) => (
                 <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, padding: '9px 0', borderBottom: i < arr.length - 1 ? `1px solid ${colors.divider}` : 'none', color: colors.textDim, fontFamily: "'Space Grotesk', sans-serif" }}>
                   <span>{label}</span>
@@ -529,7 +528,7 @@ const JobDetailPage = ({ onLogout }) => {
                 if (vc.skipped) {
                   const langCode = vc.reason ? vc.reason.split(':').pop() : 'this language';
                   return (
-                    <div style={{ padding: '7px 0', fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: colors.textDim, background: colors.elevated, borderRadius: 4, padding: '10px 12px', border: `1px solid ${colors.divider}` }}>
+                    <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: colors.textDim, background: colors.elevated, borderRadius: 4, padding: '10px 12px', border: `1px solid ${colors.divider}` }}>
                       Voice cloning not available for {langCode} yet
                     </div>
                   );

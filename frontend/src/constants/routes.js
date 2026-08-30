@@ -15,7 +15,6 @@ export const ROUTES = {
     CLIPS: '/clips',
     VOICES: '/voices',
     LANGUAGES: '/languages',
-    WATCH: '/watch',
     BILLING: '/billing',
     SETTINGS: '/settings',
     TEST_VANTAGE: '/test-vintage',

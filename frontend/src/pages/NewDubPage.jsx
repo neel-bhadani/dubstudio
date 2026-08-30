@@ -20,9 +20,6 @@ const NewDubPage = ({ onLogout }) => {
   const [dragging, setDragging] = useState(false);
   const [language, setLanguage] = useState('');
   const [voice, setVoice] = useState('auto');
-  const [lipSync, setLipSync] = useState(true);
-  const [preserveBg, setPreserveBg] = useState(true);
-  const [notify, setNotify] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [languages, setLanguages] = useState([]);
   const [voices, setVoices] = useState([]);
@@ -88,10 +85,6 @@ const NewDubPage = ({ onLogout }) => {
     }
   };
 
-  const handleSaveDraft = () => {
-    showToast('Draft saved', 'success');
-  };
-
   const formatSize = (bytes) => {
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -117,7 +110,7 @@ const NewDubPage = ({ onLogout }) => {
   const stepDefs = [
     { num: 1, label: 'Upload' },
     { num: 2, label: 'Language & voice' },
-    { num: 3, label: 'Options' },
+    { num: 3, label: 'Review' },
   ];
 
   return (
@@ -178,7 +171,7 @@ const NewDubPage = ({ onLogout }) => {
               <div style={{ background: colors.surface, border: `1px solid ${colors.divider}`, borderRadius: 8, padding: 28, marginBottom: 20 }}>
                 <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 500, fontSize: 15, margin: '0 0 4px', color: colors.text }}>Source video</h3>
                 <div style={{ color: colors.textDim, fontSize: 12.5, marginBottom: 20, fontFamily: "'Space Grotesk', sans-serif" }}>
-                  MP4, MOV, or MKV — up to 4 GB.
+                  MP4, MOV, MKV, or WebM — up to 2 GB.
                 </div>
 
                 {!file ? (
@@ -187,6 +180,22 @@ const NewDubPage = ({ onLogout }) => {
                     onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
                     onDragLeave={() => setDragging(false)}
                     onDrop={handleDrop}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Choose a source video, or drop one here"
+                    onKeyDown={(e) => {
+                      // A div is not focusable or activatable on its own, so
+                      // without this the uploader is unreachable by keyboard.
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    onFocus={(e) => {
+                      e.currentTarget.style.outline = `2px solid ${colors.accent}`;
+                      e.currentTarget.style.outlineOffset = '3px';
+                    }}
+                    onBlur={(e) => { e.currentTarget.style.outline = 'none'; }}
                     style={{
                       border: `1.5px dashed ${dragging ? colors.accent : colors.borderStrong}`,
                       borderRadius: 8, padding: '48px 20px', textAlign: 'center',
@@ -206,7 +215,7 @@ const NewDubPage = ({ onLogout }) => {
                       Drag and drop a video, or click to browse
                     </div>
                     <div style={{ fontSize: 11.5, color: colors.textDim, fontFamily: "'Space Grotesk', sans-serif" }}>
-                      MP4, MOV, or MKV — up to 4 GB.
+                      MP4, MOV, MKV, or WebM — up to 2 GB.
                     </div>
                   </div>
                 ) : (
@@ -344,7 +353,7 @@ const NewDubPage = ({ onLogout }) => {
                     cursor: 'pointer',
                   }}
                 >
-                  Next: Options →
+                  Next: Review →
                 </button>
               </div>
             </div>
@@ -354,37 +363,26 @@ const NewDubPage = ({ onLogout }) => {
           {step === 3 && (
             <div>
               <div style={{ background: colors.surface, border: `1px solid ${colors.divider}`, borderRadius: 8, padding: 28, marginBottom: 20 }}>
-                <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 500, fontSize: 15, margin: '0 0 4px', color: colors.text }}>Options</h3>
+                <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 500, fontSize: 15, margin: '0 0 4px', color: colors.text }}>Review</h3>
+                <div style={{ color: colors.textDim, fontSize: 12.5, marginBottom: 20, fontFamily: "'Space Grotesk', sans-serif" }}>
+                  What happens once you queue this. Nothing here is optional — it is
+                  what every job does.
+                </div>
                 {[
-                  { label: 'Lip-sync', sub: 'Reshape mouth movement to match the dubbed audio', value: lipSync, onChange: setLipSync },
-                  { label: 'Preserve background score & effects', sub: 'Keep the separated music/fx stem in the final mux', value: preserveBg, onChange: setPreserveBg },
-                  { label: 'Notify on completion', sub: 'Email when the job finishes all 7 stages', value: notify, onChange: setNotify },
-                ].map((opt, i, arr) => (
-                  <div key={opt.label} style={{
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    padding: '14px 0',
+                  ['Source', file ? file.name : '—'],
+                  ['Target language', languages.find((l) => l.value === language)?.label || '—'],
+                  ['Voice', voices.find((v) => v.id === voice)?.name || 'Auto-match'],
+                  ['Music & effects', 'Kept — only the vocal is replaced'],
+                  ['Speakers', 'Given a voice each where they can be told apart'],
+                  ['When it finishes', "You'll be notified, and it appears under Jobs"],
+                ].map(([label, value], i, arr) => (
+                  <div key={label} style={{
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+                    gap: 20, padding: '12px 0',
                     borderBottom: i < arr.length - 1 ? `1px solid ${colors.divider}` : 'none',
                   }}>
-                    <div>
-                      <div style={{ fontSize: 13, color: colors.text, fontFamily: "'Space Grotesk', sans-serif" }}>{opt.label}</div>
-                      <div style={{ fontSize: 11.5, color: colors.textDim, marginTop: 2, fontFamily: "'Space Grotesk', sans-serif" }}>{opt.sub}</div>
-                    </div>
-                    <div
-                      onClick={() => opt.onChange(!opt.value)}
-                      style={{
-                        position: 'relative', width: 38, height: 22, flexShrink: 0,
-                        borderRadius: 22, cursor: 'pointer',
-                        background: opt.value ? colors.accentDim : colors.field,
-                        border: `1px solid ${opt.value ? colors.accent : colors.borderStrong}`,
-                        transition: 'background 0.2s, border-color 0.2s',
-                      }}
-                    >
-                      <div style={{
-                        position: 'absolute', width: 16, height: 16, left: opt.value ? 19 : 2, top: 2,
-                        borderRadius: '50%', transition: 'transform 0.2s, background 0.2s',
-                        background: opt.value ? colors.accent : colors.textDim,
-                      }} />
-                    </div>
+                    <div style={{ fontSize: 12.5, color: colors.textDim, fontFamily: "'Space Grotesk', sans-serif" }}>{label}</div>
+                    <div style={{ fontSize: 13, color: colors.text, textAlign: 'right', fontFamily: "'Space Grotesk', sans-serif" }}>{value}</div>
                   </div>
                 ))}
               </div>
@@ -401,16 +399,6 @@ const NewDubPage = ({ onLogout }) => {
                   ← Back
                 </button>
                 <div style={{ display: 'flex', gap: 12 }}>
-                  <button
-                    onClick={handleSaveDraft}
-                    style={{
-                      background: 'transparent', border: `1px solid ${colors.divider}`,
-                      color: colors.textDim, padding: '12px 20px', borderRadius: 6,
-                      fontFamily: "'JetBrains Mono', monospace", fontSize: 12.5, cursor: 'pointer',
-                    }}
-                  >
-                    Save as draft
-                  </button>
                   <button
                     onClick={handleSubmit}
                     disabled={submitting}

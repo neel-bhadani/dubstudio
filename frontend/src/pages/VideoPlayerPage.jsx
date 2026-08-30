@@ -4,6 +4,7 @@ import { useTheme } from '../components/shared/ThemeContext';
 import { AppShell } from '../components/layout/AppShell';
 import { jobService } from '../services/jobService';
 import { API_BASE } from '../constants/api';
+import { jobKind } from '../constants/pipeline';
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const QUALITIES = ['Auto', '1080p', '720p', '480p', '360p'];
@@ -57,17 +58,10 @@ export default function VideoPlayerPage({ onLogout }) {
 
   const hasMenuOpen = showSettings;
 
-  const DEMO_VIDEOS = [
-    { id: 'demo1', src: 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', title: 'Big Buck Bunny' },
-    { id: 'demo2', src: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', title: "Elephant's Dream" },
-    { id: 'demo3', src: 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', title: 'For Bigger Blazes' },
-  ];
-  const isDemo = DEMO_VIDEOS.some((v) => v.id === id);
-
-  const [currentVideo, setCurrentVideo] = useState(() => {
-    const demo = DEMO_VIDEOS.find((v) => v.id === id);
-    return demo || { id, src: '', title: 'Loading...' };
-  });
+  const [currentVideo, setCurrentVideo] = useState({ id, src: '', title: 'Loading...' });
+  // Audio jobs deliver an MP3. The element below still plays it, but the
+  // surrounding chrome says so rather than presenting a black rectangle.
+  const [kind, setKind] = useState('video');
 
   useEffect(() => {
     const v = videoRef.current;
@@ -109,20 +103,23 @@ export default function VideoPlayerPage({ onLogout }) {
   }, [id]);
 
   useEffect(() => {
-    if (isDemo) return;
     jobService.getJob(id)
       .then((ep) => {
-        if (ep) {
-          const token = localStorage.getItem('token');
-          setCurrentVideo({
-            id: ep._id || ep.id,
-            src: `${API_BASE}/jobs/${ep._id || ep.id}/file?token=${encodeURIComponent(token || '')}`,
-            title: ep.title || 'Untitled',
-          });
-        }
+        if (!ep) return;
+        const token = localStorage.getItem('token');
+        const jobId = ep._id || ep.id;
+        setKind(jobKind(ep));
+        setCurrentVideo({
+          id: jobId,
+          // /output, not /file. This played `file` — the original upload —
+          // so the page built to show you your dub played the undubbed
+          // source back at you.
+          src: `${API_BASE}/jobs/${jobId}/output?token=${encodeURIComponent(token || '')}`,
+          title: ep.title || 'Untitled',
+        });
       })
       .catch(() => setCurrentVideo((p) => ({ ...p, title: 'Job not found' })));
-  }, [id, isDemo]);
+  }, [id]);
 
   useEffect(() => {
     const fsHandler = () => setIsFullscreen(!!document.fullscreenElement);
